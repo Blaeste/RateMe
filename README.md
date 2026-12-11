@@ -6,7 +6,7 @@
 
 <p align="center"><b>Player notes &amp; blacklist.</b> A World of Warcraft addon that remembers the players you meet: rate them, flag ninja looters and toxic players, and get warned when they cross your path again.</p>
 
-<p align="center"><a href="https://www.curseforge.com/wow/addons/rateme">Download on CurseForge</a></p>
+<p align="center"><a href="https://www.curseforge.com/wow/addons/rateme-blacklist-player-notes">Download on CurseForge</a></p>
 
 <p align="center">WoW Forever (modern client, Interface 16001, level 60) · English &amp; French · v1.8.0</p>
 
