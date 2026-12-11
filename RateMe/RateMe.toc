@@ -1,0 +1,26 @@
+## Interface: 16001, 120105, 120107
+## Title: RateMe
+## Notes: Lists players you met, grouped or whispered with, and lets you rate and report them.
+## Notes-frFR: Liste les joueurs croisés, groupés, chuchotés... et permet de les noter et de les signaler.
+## Version: 1.8.0
+## SavedVariables: RateMeDB
+## IconTexture: Interface\AddOns\RateMe\Logo
+## AddonCompartmentFunc: RateMe_OnCompartmentClick
+
+Locale.lua
+Locales\enUS_Core.lua
+Locales\enUS_UI.lua
+Locales\enUS_Pages.lua
+Core.lua
+Share.lua
+Sync.lua
+UI.lua
+Pages.lua
+Alerts.lua
+Minimap.lua
+Nameplates.lua
+LootLog.lua
+GroupRate.lua
+ChatIcons.lua
+Level60.lua
+LFG.lua
