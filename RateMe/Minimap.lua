@@ -23,7 +23,7 @@ function M:Create()
     b:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
 
     local icon = b:CreateTexture(nil, "ARTWORK")
-    icon:SetTexture(ns.UI.LOGO)
+    icon:SetTexture(ns.UI.LOGO_ROUND)
     icon:SetSize(21, 21)
     icon:SetPoint("TOPLEFT", 6, -5)
     b.icon = icon

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="logo.png" alt="RateMe logo" width="64" height="64">
+  <img src="logo-512.png" alt="RateMe logo" width="128" height="128">
 </p>
 
 <h1 align="center">RateMe</h1>
@@ -8,7 +8,7 @@
 
 <p align="center"><a href="https://www.curseforge.com/wow/addons/rateme-blacklist-player-notes">Download on CurseForge</a></p>
 
-<p align="center">WoW Forever (modern client, Interface 16001, level 60) · English &amp; French · v1.8.0</p>
+<p align="center">WoW Forever (modern client, Interface 16001, level 60) · English &amp; French · v1.8.1</p>
 
 ---
 

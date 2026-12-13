@@ -7,6 +7,7 @@ ns.UI = UI
 
 local LOGO = "Interface\\AddOns\\RateMe\\Logo"
 UI.LOGO = LOGO
+UI.LOGO_ROUND = LOGO .. "Round"   -- LogoRound.tga : version ronde, pour le bouton minimap
 local SKULL = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8"
 
 local W, H = 780, 660
