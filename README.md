@@ -8,7 +8,7 @@
 
 <p align="center"><a href="https://www.curseforge.com/wow/addons/rateme-blacklist-player-notes">Download on CurseForge</a></p>
 
-<p align="center">WoW Forever (modern client, Interface 16001, level 60) · English &amp; French · v1.8.1</p>
+<p align="center">WoW Forever (modern client, Interface 16001, level 60) · English &amp; French · v1.8.2</p>
 
 ---
 
@@ -29,7 +29,7 @@
 - **"Rate your group" popup** after a dungeon or when you leave a group (thresholds configurable).
 - **Group Finder**: ratings shown next to applicants and group leaders.
 - **Group history** (last 5 groups per player) and **loot log** (Need / Greed / wins of group members).
-- **Max level date**: "Level 60 for 3 days" and a **New** badge, from achievements when the server provides them.
+- **Max level date**: "Level 60 for 3 days" and a **New** badge, from the "Master" class achievement of the players you meet (shared by their whole account).
 - **Sharing**: export / import codes to swap ratings with friends, and optional auto-share with friends (and guild). Imported ratings are kept apart from your own.
 - **Stats page**, trash with restore, automatic clean-up of empty entries, 7 colour themes, window scale, minimap button and addon compartment entry.
 

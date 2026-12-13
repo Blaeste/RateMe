@@ -251,6 +251,7 @@ function R:FillFromUnit(p, unit, key)
     if lvl and lvl > 0 then
         local old = p.level
         p.level = lvl
+        if lvl < self.MAX_LEVEL then p.underMax = time() end   -- dernière fois vu sous le niveau max (voir Set60)
         -- vu passer au niveau max : date approximative (un haut fait la remplacera)
         if old and old < self.MAX_LEVEL and lvl == self.MAX_LEVEL and not p.lvl60
             and self.db.settings.lvl60 ~= false then
@@ -433,12 +434,15 @@ function R:AddGroupRun(key, run)
 end
 
 -- src = "ach" (haut fait, date exacte) ou "seen" (vu monter, approximatif)
--- "ach" remplace toujours "seen" ; "seen" ne remplace jamais une date déjà connue
+-- "ach" remplace "seen" ; "seen" ne remplace jamais une date déjà connue
+-- le haut fait est lié au compte : si on a vu ce joueur sous le niveau max APRÈS la date lue, elle vient
+-- d'un autre de ses personnages et on l'ignore (marge d'un jour : le haut fait ne donne que le jour)
 function R:Set60(key, t, src)
     if not key or type(t) ~= "number" or (src ~= "ach" and src ~= "seen") or self:IsMe(key) then return end
     local p = self:Ensure(key)
     if p.lvl60 == t and p.lvl60src == src then return end
     if src == "seen" and p.lvl60 then return end
+    if src == "ach" and p.underMax and t + 86400 < p.underMax then return end
     p.lvl60, p.lvl60src = t, src
     self:Changed(true)
 end
@@ -837,7 +841,6 @@ local function OnTooltipUnit(tt)
         if R:IsNew(p) then since = "|cff33ff99" .. L["Nouveau"] .. "|r  " .. since end
         tt:AddLine(since, 0.8, 0.8, 0.8)
     end
-    if p.achPts then tt:AddLine(L["%d pts de hauts faits"]:format(p.achPts), 0.8, 0.8, 0.8) end
 end
 
 if TooltipDataProcessor and Enum and Enum.TooltipDataType then

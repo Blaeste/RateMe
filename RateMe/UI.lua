@@ -865,12 +865,9 @@ function UI:RefreshDetail(force)
     lines[#lines + 1] = m .. L["Vu"] .. " |r" .. (p.zone and L["%s  %sà|r  %s"]:format(ago, m, p.zone) or ago)
     lines[#lines + 1] = m .. L["1re rencontre"] .. " |r" .. date(L["%d/%m/%Y"], p.first)
     local since = R.Since60Text and R:Since60Text(p)
-    if since or p.achPts then
-        local l = since or ""
-        if since and IsNew(p) then l = hex(C.green) .. L["Nouveau"] .. "|r  " .. l end
-        if p.achPts then
-            l = l .. (since and (m .. "  ·  |r") or "") .. L["%d pts de hauts faits"]:format(p.achPts)
-        end
+    if since then
+        local l = since
+        if IsNew(p) then l = hex(C.green) .. L["Nouveau"] .. "|r  " .. l end
         lines[#lines + 1] = l
     end
     local c = R:CountsText(p)

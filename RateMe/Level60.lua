@@ -1,6 +1,9 @@
 -- RateMe : Level60 (1.8). Voir SPEC_1.8.md §5 F.
--- Date du passage au niveau max, lue dans le haut fait « Niveau 60/70/80 » des joueurs croisés,
--- par une comparaison de hauts faits (comme le fait la fenêtre d'inspection du jeu).
+-- Date du passage au niveau 60, lue dans le haut fait « Master <classe> » des joueurs croisés
+-- (« atteindre le niveau 60 pour la première fois »), par une comparaison de hauts faits.
+-- Forever n'a pas les hauts faits « Niveau 60/70/80 » (11, 12, 13) du jeu classique.
+-- Ces hauts faits sont liés au COMPTE : pour un 2e personnage de la même classe, la date est celle
+-- du premier. R:Set60 refuse donc une date antérieure à un moment où on a vu le joueur sous 60.
 --   * une seule demande à la fois, 2 s minimum entre deux, abandon au bout de 3 s ;
 --   * jamais pendant que la fenêtre de hauts faits ou l'inspection du jeu sont ouvertes ;
 --   * tout est protégé : le serveur peut ne pas fournir ces données, le module se tait alors.
@@ -8,10 +11,16 @@
 local ADDON, ns = ...
 local R = ns.R
 
-local ACH_BY_LEVEL = { [60] = 11, [70] = 12, [80] = 13 }
+local ACH_LEVEL = 60
+local ACH_BY_CLASS = {
+    WARRIOR = 61501, DRUID = 61504, HUNTER = 61993, MAGE = 61996, PALADIN = 61999,
+    PRIEST = 62002, ROGUE = 62005, SHAMAN = 62008, WARLOCK = 62011,
+}
 local MIN_GAP = 2                  -- s entre deux demandes
 local TIMEOUT = 3                  -- s d'attente de INSPECT_ACHIEVEMENT_READY
 local RETRY_AFTER = 30 * 86400     -- on redemande au bout de 30 jours
+local RETRY_SILENT = 86400         -- ... ou d'un jour si le serveur n'a pas répondu
+local DATA_VERSION = 2             -- 2 = hauts faits par classe (1.8.2)
 local QUEUE_MAX = 20
 local DELAY = 0.5                  -- laisse Core créer la fiche avant de la lire
 
@@ -25,12 +34,20 @@ local function Enabled()
     return R.db and R.db.settings and R.db.settings.lvl60 ~= false
 end
 
-local function AchID()
-    return ACH_BY_LEVEL[R.MAX_LEVEL or 60]
+-- haut fait à lire pour cette unité, ou nil (classe inconnue, haut fait absent de ce client)
+local function AchFor(unit)
+    local id = ACH_BY_CLASS[clean(select(2, UnitClass(unit))) or ""]
+    if not id then return nil end
+    if C_AchievementInfo and C_AchievementInfo.IsValidAchievement then
+        local ok, valid = pcall(C_AchievementInfo.IsValidAchievement, id)
+        if ok and not valid then return nil end
+    end
+    return id
 end
 
 local function HasAPI()
-    return type(SetAchievementComparisonUnit) == "function"
+    return (R.MAX_LEVEL or 60) == ACH_LEVEL
+        and type(SetAchievementComparisonUnit) == "function"
         and type(GetAchievementComparisonInfo) == "function"
         and type(ClearAchievementComparisonUnit) == "function"
 end
@@ -60,6 +77,7 @@ local function UnitOK(unit)
         local ok, can = pcall(CanInspect, unit)
         if not ok or not clean(can) then return nil end
     end
+    if not AchFor(unit) then return nil end
     return key
 end
 
@@ -94,22 +112,20 @@ local function Schedule(delay)
     end)
 end
 
-local function Finish(key, t, pts)
+-- t = date lue ou nil ; silent = le serveur n'a pas répondu
+local function Finish(key, t, silent)
     M.busy = nil
     M.last = GetTime()
     -- ne pas effacer une comparaison ouverte entre-temps par l'utilisateur
     if not BlizzardBusy() then pcall(ClearAchievementComparisonUnit) end
     local p = key and R.db.players[key]
     if p then
-        p.achAt = time()
-        if pts and pts > 0 then p.achPts = pts end
+        p.achAt = time() - (silent and RETRY_AFTER - RETRY_SILENT or 0)
         if t then R:Set60(key, t, "ach") end      -- Set60 appelle lui-même R:Changed(true) si la date change
-        R:Changed()                               -- points / fenêtre
     end
     if #M.queue > 0 then Schedule(MIN_GAP) end
 end
 
--- lit la réponse du serveur
 -- abandon sans rien enregistrer (la fenêtre du jeu a pris la main) : le joueur sera redemandé plus tard
 local function Abort()
     M.busy = nil
@@ -117,31 +133,28 @@ local function Abort()
     if #M.queue > 0 then Schedule(5) end
 end
 
+-- lit la réponse du serveur
 local function Read()
     local b = M.busy
     if not b then return end
     if BlizzardBusy() then Abort() return end   -- la réponse peut être celle de la fenêtre du jeu
-    local t, pts
+    local t
     local ok, completed, month, day, year = pcall(GetAchievementComparisonInfo, b.ach)
     if ok then
         completed, month, day, year = clean(completed), tonumber(clean(month)), tonumber(clean(day)), tonumber(clean(year))
+        if year and year >= 2000 then year = year - 2000 end
         if completed and month and day and year and month >= 1 and month <= 12 and day >= 1 and day <= 31 and year >= 4 then
             local okT, stamp = pcall(time, { year = 2000 + year, month = month, day = day, hour = 12 })
             -- refuse une date dans le futur (marge d'un jour pour les fuseaux horaires)
             if okT and stamp and stamp <= time() + 86400 then t = math.min(stamp, time()) end
         end
     end
-    if type(GetComparisonAchievementPoints) == "function" then
-        local okP, v = pcall(GetComparisonAchievementPoints)
-        v = okP and tonumber(clean(v)) or nil
-        if v and v > 0 then pts = v end
-    end
-    Finish(b.key, t, pts)
+    Finish(b.key, t)
 end
 
 function Process()
     if M.busy or #M.queue == 0 then return end
-    if not Enabled() or not AchID() or not HasAPI() then
+    if not Enabled() or not HasAPI() then
         wipe(M.queue); wipe(M.queued)
         return
     end
@@ -158,18 +171,18 @@ function Process()
     end
     local ok = pcall(SetAchievementComparisonUnit, unit)
     if not ok then
-        Finish(key)          -- refusé : on note quand même la tentative (pas de nouvel essai avant 30 j)
+        Finish(key, nil, true)   -- refusé : on note quand même la tentative (pas de nouvel essai avant un jour)
         return
     end
-    local b = { key = key, ach = AchID(), guid = clean(UnitGUID and UnitGUID(unit)) }
+    local b = { key = key, ach = AchFor(unit), guid = clean(UnitGUID and UnitGUID(unit)) }
     M.busy = b
     C_Timer.After(TIMEOUT, function()
-        if M.busy == b then if not pcall(Finish, key) then M.busy = nil end end   -- pas de réponse : le serveur ne fournit sans doute pas ces données
+        if M.busy == b then if not pcall(Finish, key, nil, true) then M.busy = nil end end   -- pas de réponse
     end)
 end
 
 local function Enqueue(unit)
-    if not Enabled() or not AchID() or not HasAPI() then return end
+    if not Enabled() or not HasAPI() then return end
     local key = UnitOK(unit)
     if not key or M.queued[key] or #M.queue >= QUEUE_MAX then return end
     if M.busy and M.busy.key == key then return end
@@ -187,7 +200,15 @@ local f = CreateFrame("Frame")
 local rosterPending = false
 
 local handlers = {}
+-- avant la 1.8.2 on lisait un haut fait absent de Forever : tout le monde est à redemander
+local function Migrate()
+    if (R.db.settings.lvl60Version or 0) >= DATA_VERSION then return end
+    for _, p in pairs(R.db.players) do p.achAt, p.achPts = nil, nil end
+    R.db.settings.lvl60Version = DATA_VERSION
+end
+
 function handlers.PLAYER_LOGIN()
+    Migrate()
     if not HasAPI() then return end              -- client sans comparaison de hauts faits : on ne fait rien
     f:RegisterEvent("PLAYER_TARGET_CHANGED")
     f:RegisterEvent("GROUP_ROSTER_UPDATE")
