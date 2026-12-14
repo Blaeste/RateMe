@@ -12,7 +12,9 @@
 
 ---
 
-![Player card: ratings and tags](gallery/rm-1-player.png)
+![Player card: ratings, tags and notes](gallery/rm-1-player.png)
+
+*The players in these pictures are made up.*
 
 ## Why RateMe?
 
@@ -74,9 +76,9 @@ Your logbook is saved locally in the `RateMeDB` SavedVariables file. Nothing is 
 
 ## Screenshots
 
-| | |
-|---|---|
-| ![Your stats](gallery/rm-2-stats.png) | ![Options](gallery/rm-3-options.png) |
+| Your stats | Nameplates | Options |
+|---|---|---|
+| ![Your stats](gallery/rm-2-stats.png) | ![Nameplates](gallery/rm-3-nameplates.png) | ![Options](gallery/rm-4-options.png) |
 
 ## License
 
