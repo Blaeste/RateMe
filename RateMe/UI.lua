@@ -1,4 +1,4 @@
--- RateMe : interface au design "flat" sombre, sans templates Blizzard
+-- RateMe : fenêtre principale et petites fenêtres (surfaces du jeu : Theme.lua)
 local ADDON, ns = ...
 local L = ns.L
 local R = ns.R
@@ -10,62 +10,23 @@ UI.LOGO = LOGO
 UI.LOGO_ROUND = LOGO .. "Round"   -- LogoRound.tga : version ronde, pour le bouton minimap
 local SKULL = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8"
 
-local W, H = 780, 660
-local PAD = 16
+local Kit = ns.Kit
+local W, H = 780, 640
+local PAD = 10                      -- marge dans le cadre de métal
+local TOP = 58                      -- haut des panneaux, sous les onglets
 local LIST_W = 420
 local ROW_H, ROWS = 34, 14
-local DETAIL_W = W - PAD * 3 - LIST_W
+local DETAIL_W = W - PAD * 2 - 8 - LIST_W
 
 ---------------------------------------------------------------------------
 -- Palette & polices
 ---------------------------------------------------------------------------
--- Thèmes : mêmes clés partout. Le thème choisi est recopié DANS la table C au chargement
--- (C garde son identité : tous les fichiers qui la référencent voient les nouvelles couleurs).
-local THEMES = {
-    { id = "violet", name = "Nuit violette", font = "arialn",
-        bg = { 0.067, 0.071, 0.094, 0.97 }, header = { 0.095, 0.100, 0.135, 1 }, panel = { 0.105, 0.112, 0.150, 1 },
-        row = { 0.130, 0.138, 0.182, 1 }, rowBad = { 0.20, 0.10, 0.12, 1 }, input = { 0.060, 0.064, 0.086, 1 },
-        btn = { 0.160, 0.168, 0.220, 1 }, border = { 0.200, 0.210, 0.275, 1 }, accent = { 0.545, 0.424, 1.000 },
-        gold = { 1.000, 0.824, 0.353 }, text = { 0.910, 0.915, 0.950 }, muted = { 0.560, 0.580, 0.660 },
-        red = { 1.000, 0.330, 0.330 }, green = { 0.300, 0.850, 0.540 } },
-    { id = "midnight", name = "Minuit", font = "arialn",
-        bg = { 0.05, 0.07, 0.11, 0.97 }, header = { 0.07, 0.10, 0.16, 1 }, panel = { 0.08, 0.11, 0.17, 1 },
-        row = { 0.10, 0.14, 0.21, 1 }, rowBad = { 0.22, 0.09, 0.11, 1 }, input = { 0.04, 0.06, 0.09, 1 },
-        btn = { 0.12, 0.17, 0.26, 1 }, border = { 0.16, 0.23, 0.34, 1 }, accent = { 0.20, 0.75, 1.00 },
-        gold = { 1.00, 0.82, 0.35 }, text = { 0.90, 0.94, 0.98 }, muted = { 0.52, 0.62, 0.74 },
-        red = { 1.00, 0.35, 0.38 }, green = { 0.30, 0.88, 0.62 } },
-    { id = "ember", name = "Braise", font = "arialn",
-        bg = { 0.08, 0.06, 0.05, 0.97 }, header = { 0.12, 0.08, 0.06, 1 }, panel = { 0.13, 0.09, 0.07, 1 },
-        row = { 0.17, 0.12, 0.09, 1 }, rowBad = { 0.26, 0.08, 0.07, 1 }, input = { 0.06, 0.04, 0.03, 1 },
-        btn = { 0.21, 0.14, 0.10, 1 }, border = { 0.30, 0.20, 0.14, 1 }, accent = { 1.00, 0.45, 0.15 },
-        gold = { 1.00, 0.80, 0.30 }, text = { 0.97, 0.92, 0.88 }, muted = { 0.68, 0.58, 0.50 },
-        red = { 1.00, 0.30, 0.30 }, green = { 0.45, 0.85, 0.40 } },
-    { id = "emerald", name = "Émeraude", font = "arialn",
-        bg = { 0.04, 0.08, 0.07, 0.97 }, header = { 0.06, 0.11, 0.09, 1 }, panel = { 0.07, 0.13, 0.11, 1 },
-        row = { 0.09, 0.17, 0.14, 1 }, rowBad = { 0.24, 0.09, 0.10, 1 }, input = { 0.03, 0.06, 0.05, 1 },
-        btn = { 0.11, 0.21, 0.17, 1 }, border = { 0.15, 0.29, 0.23, 1 }, accent = { 0.20, 0.90, 0.60 },
-        gold = { 1.00, 0.85, 0.40 }, text = { 0.90, 0.97, 0.94 }, muted = { 0.52, 0.68, 0.61 },
-        red = { 1.00, 0.35, 0.35 }, green = { 0.35, 0.95, 0.55 } },
-    { id = "neon", name = "Néon", font = "arialn",
-        bg = { 0.02, 0.02, 0.04, 0.97 }, header = { 0.05, 0.03, 0.08, 1 }, panel = { 0.05, 0.04, 0.09, 1 },
-        row = { 0.08, 0.06, 0.13, 1 }, rowBad = { 0.25, 0.04, 0.12, 1 }, input = { 0.02, 0.02, 0.03, 1 },
-        btn = { 0.10, 0.07, 0.16, 1 }, border = { 0.35, 0.10, 0.45, 1 }, accent = { 1.00, 0.20, 0.80 },
-        gold = { 0.20, 1.00, 0.95 }, text = { 0.95, 0.95, 1.00 }, muted = { 0.55, 0.50, 0.70 },
-        red = { 1.00, 0.25, 0.40 }, green = { 0.30, 1.00, 0.60 } },
-    { id = "classic", name = "Classique", font = "friz",
-        bg = { 0.12, 0.09, 0.06, 0.97 }, header = { 0.20, 0.14, 0.08, 1 }, panel = { 0.16, 0.12, 0.08, 1 },
-        row = { 0.22, 0.16, 0.10, 1 }, rowBad = { 0.32, 0.10, 0.08, 1 }, input = { 0.08, 0.06, 0.04, 1 },
-        btn = { 0.28, 0.20, 0.12, 1 }, border = { 0.55, 0.42, 0.20, 1 }, accent = { 1.00, 0.82, 0.00 },
-        gold = { 1.00, 0.82, 0.00 }, text = { 0.98, 0.92, 0.78 }, muted = { 0.72, 0.62, 0.46 },
-        red = { 1.00, 0.30, 0.25 }, green = { 0.40, 0.90, 0.30 } },
-    { id = "light", name = "Clair", font = "arialn", noShadow = true,
-        bg = { 0.95, 0.95, 0.97, 0.98 }, header = { 0.89, 0.89, 0.93, 1 }, panel = { 1.00, 1.00, 1.00, 1 },
-        row = { 0.94, 0.94, 0.97, 1 }, rowBad = { 1.00, 0.88, 0.88, 1 }, input = { 0.97, 0.97, 0.99, 1 },
-        btn = { 0.90, 0.90, 0.94, 1 }, border = { 0.80, 0.80, 0.86, 1 }, accent = { 0.42, 0.30, 0.90 },
-        gold = { 0.80, 0.52, 0.00 }, text = { 0.12, 0.12, 0.16 }, muted = { 0.42, 0.43, 0.50 },
-        red = { 0.85, 0.15, 0.15 }, green = { 0.10, 0.60, 0.30 } },
+-- Une seule apparence : celle des fenêtres du jeu (1.9). Les couleurs vives servent à l'information.
+-- settings.theme (thèmes de couleur d'avant la 1.9) reste enregistré mais n'est plus lu.
+local C = {
+    gold = Kit.C.gold, text = Kit.C.ink, muted = Kit.C.mut, input = Kit.C.well,
+    border = { 0.36, 0.30, 0.22, 1 }, red = { 1.00, 0.33, 0.28 }, green = { 0.31, 0.86, 0.36 },
 }
-UI.THEMES = THEMES
 
 local FONTS = {
     { id = "arialn",   name = "Moderne",  path = "Fonts\\ARIALN.TTF",   scale = 1 },
@@ -80,46 +41,34 @@ local function FindById(list, id)
     return list[1]
 end
 
-local C = {}
-local function CopyTheme(theme)
-    for k, v in pairs(theme) do
-        if type(v) == "table" then C[k] = { v[1], v[2], v[3], v[4] } end
-    end
-    C.noShadow = theme.noShadow
-end
-CopyTheme(THEMES[1])
-
 local F = {}
-local FONT_SPECS = {   -- nom, taille, couleur (clé de C)
-    title = { "RateMeFontTitle", 20, "text" }, big = { "RateMeFontBig", 17, "text" },
-    n = { "RateMeFontNormal", 13, "text" }, s = { "RateMeFontSmall", 11, "muted" },
-    sec = { "RateMeFontSection", 10, "accent" },
+local FONT_SPECS = {   -- nom, taille, couleur (clé de C), police des titres du jeu en « Auto »
+    title = { "RateMeFontTitle", 15, "text", true }, big = { "RateMeFontBig", 13, "text", true },
+    n = { "RateMeFontNormal", 12, "text" }, s = { "RateMeFontSmall", 11, "muted" },
 }
 for k, spec in pairs(FONT_SPECS) do F[k] = CreateFont(spec[1]) end
+Kit.BODY = F.n                      -- boutons et champs suivent l'option « Police »
 
--- Met à jour les polices (en direct : tous les textes qui les utilisent suivent)
+-- Met à jour les polices (en direct : tous les textes qui les utilisent suivent) ; "auto" = celles du jeu
 function UI:ApplyFont(fontId)
+    local auto = not fontId or fontId == "auto"
     local font = FindById(FONTS, fontId)
     for k, spec in pairs(FONT_SPECS) do
         local f = F[k]
-        f:SetFont(font.path, math.floor(spec[2] * font.scale + 0.5), "")
-        f:SetTextColor(unpack(C[spec[3]]))
-        if C.noShadow then
-            f:SetShadowOffset(0, 0)
+        if auto and spec[4] then
+            f:SetFont(Kit.TitleFont(), spec[2], "")
         else
-            f:SetShadowOffset(1, -1)
-            f:SetShadowColor(0, 0, 0, 0.7)
+            f:SetFont(font.path, math.floor(spec[2] * font.scale + 0.5), "")
         end
+        f:SetTextColor(unpack(C[spec[3]]))
+        f:SetShadowOffset(1, -1)
+        f:SetShadowColor(0, 0, 0, 1)
     end
 end
 
 -- Appelé par Core au chargement des données (avant toute création de fenêtre)
-function UI:ApplyTheme(themeId, fontId)
-    local theme = FindById(THEMES, themeId)
-    CopyTheme(theme)
-    self:ApplyFont((fontId and fontId ~= "auto") and fontId or theme.font)
-end
-UI:ApplyFont("arialn")
+function UI:ApplyTheme(_, fontId) self:ApplyFont(fontId) end
+UI:ApplyFont("auto")
 
 ---------------------------------------------------------------------------
 -- Petits outils de skin
@@ -137,76 +86,108 @@ local function Text(parent, font, layer)
     return fs
 end
 
--- fond + bordure 1px
+-- aplat + bordure 1px (pastilles de couleur, scène de l'aperçu)
 local function Skin(f, bg, border)
     f.bg = Tex(f, "BACKGROUND", unpack(bg))
     f.bg:SetAllPoints()
-    local edges = {}
-    local spec = {
-        { "TOPLEFT", "TOPRIGHT", false }, { "BOTTOMLEFT", "BOTTOMRIGHT", false },
-        { "TOPLEFT", "BOTTOMLEFT", true }, { "TOPRIGHT", "BOTTOMRIGHT", true },
-    }
-    for i, s in ipairs(spec) do
-        local e = f:CreateTexture(nil, "BORDER")
-        e:SetPoint(s[1]); e:SetPoint(s[2])
-        if s[3] then e:SetWidth(1) else e:SetHeight(1) end
-        edges[i] = e
+    local edge = Kit.Border(f, border or C.border, 1)
+    f.SetBorderColor = function(_, r, g, b, a)
+        for _, e in ipairs(edge) do e:SetColorTexture(r, g, b, a or 1) end
     end
-    f.SetBorderColor = function(self, r, g, b, a)
-        for _, e in ipairs(edges) do e:SetColorTexture(r, g, b, a or 1) end
-    end
-    f:SetBorderColor(unpack(border or C.border))
 end
 
+-- style : "accent" = bouton rouge du jeu (action principale), "danger" = sombre, texte rouge, sinon sombre
 local function Button(parent, w, h, label, style)
-    local b = CreateFrame("Button", nil, parent)
-    b:SetSize(w, h)
-    Skin(b, C.btn, C.border)
-    local fs = Text(b, F.n)
-    fs:SetPoint("CENTER")
-    fs:SetJustifyH("CENTER")
-    b:SetFontString(fs)
-    b:SetText(label or "")
-    local hl = Tex(b, "HIGHLIGHT", 1, 1, 1, 0.07)
-    hl:SetAllPoints()
-    if style == "accent" then
-        b.bg:SetColorTexture(C.accent[1], C.accent[2], C.accent[3], 0.25)
-        b:SetBorderColor(unpack(C.accent))
-    elseif style == "danger" then
-        b.bg:SetColorTexture(C.red[1], C.red[2], C.red[3], 0.10)
-        b:SetBorderColor(C.red[1], C.red[2], C.red[3], 0.6)
-        fs:SetTextColor(unpack(C.red))
+    local b = Kit.Button(parent, label or "", w, h, style == "accent" and "red" or nil)
+    b.SetText = function(self, t) self:SetLabel(t) end
+    if style == "danger" then
+        b.ink = C.red
+        b.Paint()
     end
     return b
 end
 
--- bouton « pilule » on/off
+-- mot à halo : un choix parmi plusieurs, ou une étiquette ; color = halo de cette couleur quand il est allumé
 local function Pill(parent, w, h, label, color)
-    local b = Button(parent, w, h, label)
-    local fs = b:GetFontString()
-    fs:SetFontObject(F.s)
+    local b = Kit.Link(parent, label or "", h)
+    b:SetWidth(w)
+    b.SetText = function(self, t) self:SetLabel(t) end
     b.color = color
+    -- libellé trop long (étiquette perso, police large) : plus petit plutôt que coupé
+    local function Fit()
+        if b.ownFont then return end
+        b.label:SetFontObject(F.n)
+        local path, size = b.label:GetFont()
+        while path and size > 8 and Kit.TextWidth(b.label) > b:GetWidth() - 3 do
+            size = size - 1
+            b.label:SetFont(path, size, "")
+        end
+    end
     b.SetOn = function(self, on)
         self.on = on
-        local col = self.color
-        if on then
-            self.bg:SetColorTexture(col[1], col[2], col[3], 0.9)
-            self:SetBorderColor(col[1], col[2], col[3], 1)
-            fs:SetTextColor(0.06, 0.06, 0.09)
-        else
-            self.bg:SetColorTexture(unpack(C.btn))
-            self:SetBorderColor(unpack(C.border))
-            fs:SetTextColor(unpack(C.muted))
-        end
+        Fit()
+        Kit.SetActive(self, on, self.color)
     end
     b:SetOn(false)
     return b
 end
 
-local function Section(parent, label)
-    local fs = Text(parent, F.sec)
-    fs:SetText(label:upper())
+-- case à cocher du jeu, même usage que Pill (SetOn, .on) ; color = libellé gris, de cette couleur quand elle est cochée
+local function Check(parent, label, color)
+    local c = Kit.Check(parent, label)
+    c.SetOn = function(self, on)
+        self.on = on and true or false
+        self:SetChecked(self.on)
+        local t = not color and C.gold or self.on and color or C.muted
+        self.label:SetTextColor(t[1], t[2], t[3])
+    end
+    c:SetOn(false)
+    return c
+end
+
+-- titre de section doré, filet qui s'efface vers la droite (width = longueur du filet)
+local function Section(parent, label, width)
+    local fs = Kit.Title(parent, 12)
+    fs:SetText(label)
+    local line = Kit.Rule(parent)
+    line:SetPoint("TOPLEFT", fs, "BOTTOMLEFT", 0, -3)
+    line:SetWidth(width or 200)
     return fs
+end
+
+-- zone de texte sur plusieurs lignes : creux sombre
+local function Well(parent)
+    return Kit.Panel(CreateFrame("Frame", nil, parent))
+end
+
+-- habille une fenêtre : pierre, cadre de métal, titre, croix, déplacement ; round = grande fenêtre (logo rond, titre centré)
+local function Shell(f, text, round)
+    local frame, title = Kit.Window(f, text, round)
+    local function Movable(z)
+        z:EnableMouse(true)
+        z:RegisterForDrag("LeftButton")
+        z:SetScript("OnDragStart", function() f:StartMoving() end)
+        z:SetScript("OnDragStop", function() f:StopMovingOrSizing() end)
+    end
+    local band = CreateFrame("Frame", nil, f)
+    band:SetPoint("TOPLEFT")
+    band:SetPoint("TOPRIGHT", -26, 0)
+    band:SetHeight(24)
+    Movable(band)
+    if round then
+        local logo = CreateFrame("Frame", nil, f)
+        logo:SetSize(56, 56)
+        logo:SetPoint("CENTER", f, "TOPLEFT", 25, -22)
+        logo:SetFrameLevel(f:GetFrameLevel() + 5)         -- sous le cerclage du cadre (+10)
+        Movable(logo)
+        local face = logo:CreateTexture(nil, "ARTWORK")
+        face:SetAllPoints()
+        face:SetTexture(UI.LOGO_ROUND)
+    end
+    local close = Kit.Close(frame, 24)
+    close:SetPoint("TOPRIGHT", 1, 1)
+    close:SetScript("OnClick", function() f:Hide() end)
+    return title
 end
 
 local function hex(c)
@@ -275,58 +256,22 @@ function UI:Create()
     f:SetScript("OnShow", function() UI:ShowPage(UI.currentPage or "players") end)
     f:SetScale(R.db.settings.scale or 1)
     tinsert(UISpecialFrames, "RateMeFrame")
-    Skin(f, C.bg, { 0, 0, 0, 1 })
-    -- ombre portée douce
-    local shadow = Tex(f, "BACKGROUND", 0, 0, 0, 0.45)
-    shadow:SetDrawLayer("BACKGROUND", -8)
-    shadow:SetPoint("TOPLEFT", -6, 6)
-    shadow:SetPoint("BOTTOMRIGHT", 6, -6)
+    Shell(f, "RateMe", true)
     self.frame = f
 
-    -- En-tête ------------------------------------------------------------
-    local header = CreateFrame("Frame", nil, f)
-    header:SetPoint("TOPLEFT", 1, -1)
-    header:SetPoint("TOPRIGHT", -1, -1)
-    header:SetHeight(50)
-    Tex(header, "BACKGROUND", unpack(C.header)):SetAllPoints()
-    local line = Tex(header, "ARTWORK", unpack(C.accent))
-    line:SetPoint("BOTTOMLEFT"); line:SetPoint("BOTTOMRIGHT"); line:SetHeight(2)
-    header:EnableMouse(true)
-    header:RegisterForDrag("LeftButton")
-    header:SetScript("OnDragStart", function() f:StartMoving() end)
-    header:SetScript("OnDragStop", function() f:StopMovingOrSizing() end)
-
-    local logo = header:CreateTexture(nil, "ARTWORK")
-    logo:SetTexture(LOGO)
-    logo:SetSize(32, 32)
-    logo:SetPoint("LEFT", PAD - 2, 0)
-
-    local title = Text(header, F.title)
-    title:SetPoint("TOPLEFT", logo, "TOPRIGHT", 10, 0)
-    title:SetText("Rate" .. hex(C.gold) .. "Me|r")
-    self.subtitle = Text(header, F.s)
-    self.subtitle:SetPoint("BOTTOMLEFT", logo, "BOTTOMRIGHT", 10, 1)
-
-    local close = CreateFrame("Button", nil, header)
-    close:SetSize(30, 30)
-    close:SetPoint("RIGHT", -10, 0)
-    local cx = Text(close, F.big)
-    cx:SetPoint("CENTER")
-    cx:SetText("X")
-    cx:SetTextColor(unpack(C.muted))
-    close:SetScript("OnEnter", function() cx:SetTextColor(unpack(C.red)) end)
-    close:SetScript("OnLeave", function() cx:SetTextColor(unpack(C.muted)) end)
-    close:SetScript("OnClick", function() f:Hide() end)
-
-    local share = Button(header, 110, 26, L["Partager"], "accent")
-    share:SetPoint("RIGHT", close, "LEFT", -8, 0)
+    -- À droite des onglets : compte du carnet et partage
+    local share = Button(f, 92, 20, L["Partager"])
+    share:SetPoint("TOPRIGHT", -PAD, -32)
     share:SetScript("OnClick", function() UI:OpenShare("export") end)
+    self.subtitle = Text(f, F.s)
+    self.subtitle:SetPoint("RIGHT", share, "LEFT", -10, 0)
+    self.subtitle:SetJustifyH("RIGHT")
 
     -- Onglets + pages ----------------------------------------------------------
     self.pages, self.tabs = {}, {}
     local function NewPage(id)
         local page = CreateFrame("Frame", nil, f)
-        page:SetPoint("TOPLEFT", 0, -52)
+        page:SetPoint("TOPLEFT", 0, 12 - TOP)     -- le contenu des pages commence à -12
         page:SetPoint("BOTTOMRIGHT")
         page:Hide()
         self.pages[id] = page
@@ -334,9 +279,11 @@ function UI:Create()
     end
     local TABS = { { "players", "Joueurs" }, { "stats", "Stats" }, { "plates", "Nameplates" },
         { "options", "Options" }, { "trash", "Corbeille" } }
+    local prev
     for i, t in ipairs(TABS) do
-        local tab = Pill(header, 74, 24, L[t[2]], C.accent)
-        tab:SetPoint("LEFT", header, "CENTER", -190 + (i - 1) * 78, 0)
+        local tab = Kit.Tab(f, L[t[2]])
+        tab:SetPoint("BOTTOMLEFT", prev or f, prev and "BOTTOMRIGHT" or "TOPLEFT", prev and -6 or 60, prev and 0 or -TOP)
+        prev = tab
         tab:SetScript("OnClick", function() UI:ShowPage(t[1]) end)
         tab.id = t[1]
         self.tabs[i] = tab
@@ -349,20 +296,12 @@ function UI:Create()
     self.currentPage = "players"
 
     -- Barre d'outils ---------------------------------------------------------
-    local search = CreateFrame("EditBox", nil, pg)
-    search:SetSize(LIST_W - 128 - 36, 28)
-    search:SetPoint("TOPLEFT", PAD, -64)
-    Skin(search, C.input, C.border)
-    search:SetFontObject(F.n)
-    search:SetTextInsets(26, 8, 0, 0)
-    search:SetAutoFocus(false)
-    local icon = search:CreateTexture(nil, "OVERLAY")
-    icon:SetTexture("Interface\\Common\\UI-Searchbox-Icon")
-    icon:SetSize(14, 14)
-    icon:SetPoint("LEFT", 7, -1)
-    icon:SetVertexColor(unpack(C.muted))
+    local search = Kit.Edit(pg, LIST_W - 118 - 28, 20, nil, true)
+    search:SetPoint("TOPLEFT", PAD, -TOP - 7)
     local ph = Text(search, F.s)
-    ph:SetPoint("LEFT", 26, 0)
+    ph:SetPoint("LEFT", 24, 0)
+    ph:SetPoint("RIGHT", -6, 0)
+    ph:SetWordWrap(false)
     ph:SetText(L["Rechercher un nom, une guilde, une note..."])
     search:SetScript("OnTextChanged", function(s)
         state.search = s:GetText()
@@ -370,13 +309,11 @@ function UI:Create()
         state.offset = 0
         UI:Refresh()
     end)
-    search:SetScript("OnEditFocusGained", function(s) s:SetBorderColor(unpack(C.accent)) end)
-    search:SetScript("OnEditFocusLost", function(s) s:SetBorderColor(unpack(C.border)) end)
     search:SetScript("OnEscapePressed", function(s) s:ClearFocus() end)
     search:SetScript("OnEnterPressed", function(s) s:ClearFocus() end)
 
-    local sortBtn = Button(pg, 120, 28, "")
-    sortBtn:SetPoint("LEFT", search, "RIGHT", 8, 0)
+    local sortBtn = Button(pg, 112, 20, "")
+    sortBtn:SetPoint("LEFT", search, "RIGHT", 6, 0)
     local function SortLabel() return hex(C.muted) .. L["Tri :"] .. "|r " .. L[SORTS[state.sort][2]] end
     sortBtn:SetText(SortLabel())
     sortBtn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
@@ -388,25 +325,24 @@ function UI:Create()
     end)
 
     -- « + » : ajouter un joueur par son nom
-    local addBtn = Button(pg, 28, 28, "+", "accent")
-    addBtn:SetPoint("LEFT", sortBtn, "RIGHT", 8, 0)
-    addBtn:GetFontString():SetFontObject(F.big)
+    local addBtn = Button(pg, 22, 20, "+")
+    addBtn:SetPoint("LEFT", sortBtn, "RIGHT", 6, 0)
     addBtn:SetScript("OnClick", function() UI:OpenAdd() end)
-    addBtn:SetScript("OnEnter", function(b)
+    addBtn:HookScript("OnEnter", function(b)
         GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
         GameTooltip:AddLine(L["Ajouter un joueur"])
         GameTooltip:AddLine(L["par son nom, ou clic droit / Ctrl+clic sur son pseudo dans le chat"], 1, 1, 1, true)
         GameTooltip:Show()
     end)
-    addBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    addBtn:HookScript("OnLeave", function() GameTooltip:Hide() end)
     self.addBtn = addBtn
 
-    -- Filtres en « chips »
+    -- Filtres
     self.chips = {}
     local chipW = (LIST_W - (#FILTERS - 1) * 6) / #FILTERS
     for i, flt in ipairs(FILTERS) do
-        local chip = Pill(pg, chipW, 22, L[flt[2]], C.accent)
-        chip:SetPoint("TOPLEFT", PAD + (i - 1) * (chipW + 6), -100)
+        local chip = Pill(pg, chipW, 18, L[flt[2]])
+        chip:SetPoint("TOPLEFT", PAD + (i - 1) * (chipW + 6), -TOP - 33)
         chip:SetScript("OnClick", function()
             state.filter = i
             state.offset = 0
@@ -416,58 +352,57 @@ function UI:Create()
     end
 
     -- Liste ------------------------------------------------------------------
-    local list = CreateFrame("Frame", nil, pg)
-    list:SetPoint("TOPLEFT", PAD, -132)
+    local list = Kit.Panel(CreateFrame("Frame", nil, pg))
+    list:SetPoint("TOPLEFT", PAD, -TOP - 56)
     list:SetSize(LIST_W, ROWS * ROW_H + 8)
-    Skin(list, C.panel, C.border)
     list:EnableMouseWheel(true)
     list:SetScript("OnMouseWheel", function(_, delta)
         state.offset = state.offset - delta * 3
         UI:Refresh()
     end)
 
-    -- petite barre de défilement (indicateur)
-    self.track = Tex(list, "ARTWORK", 1, 1, 1, 0.05)
-    self.track:SetPoint("TOPRIGHT", -3, -4)
-    self.track:SetPoint("BOTTOMRIGHT", -3, 4)
-    self.track:SetWidth(3)
-    self.thumb = Tex(list, "OVERLAY", unpack(C.accent))
-    self.thumb:SetWidth(3)
+    local bar = Kit.ScrollBar(list)
+    bar:SetPoint("TOPRIGHT", -8, -18)
+    bar:SetPoint("BOTTOMRIGHT", -8, 18)
+    bar:SetMinMaxValues(0, 0)
+    bar:SetValueStep(1)
+    bar:SetObeyStepOnDrag(true)
+    bar:SetScript("OnValueChanged", function(_, v)
+        v = math.floor(v + 0.5)
+        if UI.syncBar or v == state.offset then return end   -- changement venu de Refresh
+        state.offset = v
+        UI:Refresh()
+    end)
+    self.bar = bar
 
     self.rows = {}
     for i = 1, ROWS do
         local row = CreateFrame("Button", nil, list)
-        row:SetSize(LIST_W - 16, ROW_H - 3)
+        row:SetSize(LIST_W - 28, ROW_H)
         row:SetPoint("TOPLEFT", 4, -4 - (i - 1) * ROW_H)
-        row.bg = Tex(row, "BACKGROUND", unpack(C.row))
-        row.bg:SetAllPoints()
-        Tex(row, "HIGHLIGHT", 1, 1, 1, 0.05):SetAllPoints()
-        row.sel = Tex(row, "BORDER", C.accent[1], C.accent[2], C.accent[3], 0.22)
-        row.sel:SetAllPoints()
-        row.bar = Tex(row, "ARTWORK", 1, 1, 1, 1)
-        row.bar:SetPoint("TOPLEFT"); row.bar:SetPoint("BOTTOMLEFT"); row.bar:SetWidth(3)
+        Kit.Row(row)
+        row.class = Kit.ClassIcon(row, 24)
+        row.class:SetPoint("LEFT", 6, 0)
 
         row.name = Text(row, F.n)
-        row.name:SetPoint("TOPLEFT", 12, -4)
+        row.name:SetPoint("TOPLEFT", 37, -4)
         -- badge « Nouveau » (niveau max atteint récemment), collé au nom
         row.new = CreateFrame("Frame", nil, row)
         row.new:SetSize(40, 14)
         row.new:SetPoint("LEFT", row.name, "RIGHT", 6, 0)
-        Tex(row.new, "BACKGROUND", C.green[1], C.green[2], C.green[3], 0.18):SetAllPoints()
         row.newText = Text(row.new, F.s)
         row.newText:SetPoint("CENTER")
         row.newText:SetTextColor(unpack(C.green))
         row.info = Text(row, F.s)
-        row.info:SetPoint("BOTTOMLEFT", 12, 4)
-        row.info:SetWidth(LIST_W - 130)
+        row.info:SetPoint("BOTTOMLEFT", 37, 4)
+        row.info:SetPoint("RIGHT", -66, 0)
         row.info:SetWordWrap(false)
 
         row.badge = CreateFrame("Frame", nil, row)
         row.badge:SetSize(36, 16)
         row.badge:SetPoint("TOPRIGHT", -8, -4)
-        Tex(row.badge, "BACKGROUND", C.gold[1], C.gold[2], C.gold[3], 0.15):SetAllPoints()
-        row.badgeText = Text(row.badge, F.s)
-        row.badgeText:SetPoint("CENTER")
+        row.badgeText = Text(row.badge, F.n)
+        row.badgeText:SetPoint("RIGHT")
         row.badgeText:SetTextColor(unpack(C.gold))
 
         row.skull = row:CreateTexture(nil, "OVERLAY")
@@ -484,10 +419,10 @@ function UI:Create()
 
     -- Pied de liste
     self.count = Text(pg, F.s)
-    self.count:SetPoint("TOPLEFT", list, "BOTTOMLEFT", 2, -12)
+    self.count:SetPoint("TOPLEFT", list, "BOTTOMLEFT", 4, -9)
 
-    local addTarget = Button(pg, 140, 26, L["+ Ajouter ma cible"], "accent")
-    addTarget:SetPoint("TOPRIGHT", list, "BOTTOMRIGHT", 0, -6)
+    local addTarget = Button(pg, 140, 22, L["+ Ajouter ma cible"], "accent")
+    addTarget:SetPoint("TOPRIGHT", list, "BOTTOMRIGHT", 0, -4)
     addTarget:SetScript("OnClick", function()
         local key = R:UnitKey("target")
         if not key then return R.Print(L["cible un joueur d'abord."]) end
@@ -502,10 +437,9 @@ end
 -- Fiche joueur (colonne de droite)
 ---------------------------------------------------------------------------
 function UI:CreateDetail(f)
-    local d = CreateFrame("Frame", nil, f)
-    d:SetPoint("TOPLEFT", PAD * 2 + LIST_W, -64)
+    local d = Kit.Panel(CreateFrame("Frame", nil, f))
+    d:SetPoint("TOPLEFT", PAD + 8 + LIST_W, -TOP)
     d:SetPoint("BOTTOMRIGHT", -PAD, PAD)
-    Skin(d, C.panel, C.border)
     self.detail = d
     local IW = DETAIL_W - 28   -- largeur intérieure
 
@@ -551,18 +485,14 @@ function UI:CreateDetail(f)
     self.dInfo:SetWidth(IW)
     self.dInfo:SetSpacing(4)
 
-    local div = Tex(body, "ARTWORK", unpack(C.border))
-    div:SetPoint("TOPLEFT", self.dInfo, "BOTTOMLEFT", 0, -12)
-    div:SetSize(IW, 1)
-
     -- Notes par critère
-    local secNotes = Section(body, L["Notes"])
-    secNotes:SetPoint("TOPLEFT", div, "BOTTOMLEFT", 0, -12)
+    local secNotes = Section(body, L["Notes"], IW)
+    secNotes:SetPoint("TOPLEFT", self.dInfo, "BOTTOMLEFT", 0, -14)
     self.critRows = {}
     local anchor = secNotes
     for _, c in ipairs(R.CRITERIA) do
         local lbl = Text(body, F.n)
-        lbl:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -8)
+        lbl:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, anchor == secNotes and -11 or -8)
         lbl:SetWidth(80)
         lbl:SetText(L[c.label])
         local btns = {}
@@ -600,26 +530,26 @@ function UI:CreateDetail(f)
     end
 
     -- À éviter
-    self.avoid = Pill(body, IW, 24, "|T" .. SKULL .. ":14|t  " .. L["À ÉVITER  -  alerte s'il rejoint ton groupe"], C.red)
-    self.avoid:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -14)
+    self.avoid = Check(body, "|T" .. SKULL .. ":12|t " .. L["À ÉVITER  -  alerte s'il rejoint ton groupe"], C.red)
+    self.avoid:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -12)
     self.avoid:SetScript("OnClick", function(s)
         R:SetAvoid(state.selected, not s.on)
         UI:RefreshDetail()
     end)
 
     -- Étiquettes : grille 4 colonnes, reconstruite quand on ajoute/supprime une étiquette perso
-    local secFlags = Section(body, L["Étiquettes"])
+    local secFlags = Section(body, L["Étiquettes"], IW)
     secFlags:SetPoint("TOPLEFT", self.avoid, "BOTTOMLEFT", 0, -14)
     self.secFlags, self.flagBody, self.flagBtns = secFlags, body, {}
-    self.flagPW = (IW - 18) / 4
+    self.flagPW = (IW - 6) / 4
     self:RebuildFlagGrid()
     local flagRows = math.ceil((12 + R.MAX_CUSTOM_FLAGS) / 4)
 
     -- Commentaire
-    local secNote = Section(body, L["Commentaire"])
-    secNote:SetPoint("TOPLEFT", secFlags, "BOTTOMLEFT", 0, -14 - flagRows * 26)
+    local secNote = Section(body, L["Commentaire"], IW)
+    secNote:SetPoint("TOPLEFT", secFlags, "BOTTOMLEFT", 0, -18 - flagRows * 22)
 
-    local del = Button(body, 88, 24, L["Oublier"], "danger")
+    local del = Button(body, 96, 20, L["Oublier"], "danger")
     del:SetPoint("BOTTOMRIGHT")
     del:SetScript("OnClick", function()
         if state.selected then
@@ -629,14 +559,14 @@ function UI:CreateDetail(f)
         end
     end)
 
-    self.lootBtn = Button(body, 88, 24, L["Butin"])
+    self.lootBtn = Button(body, 96, 20, L["Butin"])
     self.lootBtn:SetPoint("BOTTOMLEFT")
     self.lootBtn:SetScript("OnClick", function()
         if state.selected then UI:OpenLoot(state.selected) end
     end)
 
     -- Derniers groupes : la colonne est pleine, la liste s'affiche en info-bulle (survol ou clic)
-    self.groupsBtn = Button(body, 88, 24, L["Groupes (%d)"]:format(0))
+    self.groupsBtn = Button(body, 96, 20, L["Groupes (%d)"]:format(0))
     self.groupsBtn:SetPoint("BOTTOM", body, "BOTTOM", 0, 0)
     local function ShowGroups(b)
         local p = state.selected and R.db.players[state.selected]
@@ -654,15 +584,14 @@ function UI:CreateDetail(f)
         end
         GameTooltip:Show()
     end
-    self.groupsBtn:SetScript("OnEnter", ShowGroups)
+    self.groupsBtn:HookScript("OnEnter", ShowGroups)
     self.groupsBtn:SetScript("OnClick", ShowGroups)
-    self.groupsBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    self.groupsBtn:HookScript("OnLeave", function() GameTooltip:Hide() end)
 
-    local box = CreateFrame("Frame", nil, body)
-    box:SetPoint("TOPLEFT", secNote, "BOTTOMLEFT", 0, -6)
+    local box = Well(body)
+    box:SetPoint("TOPLEFT", secNote, "BOTTOMLEFT", 0, -9)
     box:SetPoint("RIGHT", body, "RIGHT")
     box:SetPoint("BOTTOM", del, "TOP", 0, 10)
-    Skin(box, C.input, C.border)
 
     local scroll = CreateFrame("ScrollFrame", nil, box)
     scroll:SetPoint("TOPLEFT", 8, -6)
@@ -671,6 +600,7 @@ function UI:CreateDetail(f)
     edit:SetMultiLine(true)
     edit:SetAutoFocus(false)
     edit:SetFontObject(F.n)
+    edit:SetJustifyH("LEFT")
     edit:SetMaxLetters(500)
     edit:SetWidth(IW - 16)
     scroll:SetScrollChild(edit)
@@ -689,11 +619,9 @@ function UI:CreateDetail(f)
     end)
     edit:SetScript("OnEscapePressed", function(s) s:ClearFocus() end)
     edit:SetScript("OnEditFocusGained", function()
-        box:SetBorderColor(unpack(C.accent))
         UI.notePh:Hide()
     end)
     edit:SetScript("OnEditFocusLost", function(s)
-        box:SetBorderColor(unpack(C.border))
         UI.notePh:SetShown(s:GetText() == "")
     end)
     edit:SetScript("OnTextChanged", function(s, userInput)
@@ -746,7 +674,7 @@ function UI:Refresh()
             local r, g, b = R:ClassColor(p.class)
             row.name:SetText(DisplayName(key))
             row.name:SetTextColor(r, g, b)
-            row.bar:SetColorTexture(r, g, b, 1)
+            row.class:SetClass(p.class)
             if IsNew(p) then
                 row.newText:SetText(L["Nouveau"])
                 row.new:SetWidth((row.newText:GetStringWidth() or 30) + 8)
@@ -767,39 +695,31 @@ function UI:Refresh()
 
             local bad = R:IsFlagged(p)
             if (p.rating or 0) > 0 then
-                row.badgeText:SetText(string.format("%.1f", p.rating))
+                row.badgeText:SetText(string.format("%.1f", p.rating) .. " |T" .. R.STAR .. ":11|t")
                 row.badge:Show()
             else
                 row.badge:Hide()
             end
             row.skull:ClearAllPoints()
             if row.badge:IsShown() then
-                row.skull:SetPoint("RIGHT", row.badge, "LEFT", -4, 0)
+                row.skull:SetPoint("RIGHT", row.badge, "LEFT", -2, 0)
             else
                 row.skull:SetPoint("TOPRIGHT", row, "TOPRIGHT", -8, -4)
             end
             row.skull:SetShown(bad)
-            row.bg:SetColorTexture(unpack(bad and C.rowBad or C.row))
             row.ago:SetText(R:Ago(p.last))
-            row.sel:SetShown(key == state.selected)
+            row:SetLights(i, key == state.selected, bad)
             row:Show()
         else
             row:Hide()
         end
     end
 
-    -- indicateur de défilement
-    local trackH = self.track:GetHeight()
-    if n > ROWS and trackH and trackH > 0 then
-        local h = math.max(20, trackH * ROWS / n)
-        local y = (trackH - h) * state.offset / (n - ROWS)
-        self.thumb:ClearAllPoints()
-        self.thumb:SetPoint("TOPRIGHT", self.track, "TOPRIGHT", 0, -y)
-        self.thumb:SetHeight(h)
-        self.thumb:Show(); self.track:Show()
-    else
-        self.thumb:Hide(); self.track:Hide()
-    end
+    self.syncBar = true
+    self.bar:SetMinMaxValues(0, math.max(0, n - ROWS))
+    self.bar:SetValue(state.offset)
+    self.bar:SetActive(n > ROWS)
+    self.syncBar = false
 
     local total, rated = 0, 0
     for _, p in pairs(R.db.players) do
@@ -823,7 +743,7 @@ function UI:RebuildFlagGrid()
     for i, fl in ipairs(R.FLAGS) do
         local pill = self.flagBtns[i]
         if not pill then
-            pill = Pill(self.flagBody, pw, 22, "", C.accent)
+            pill = Pill(self.flagBody, pw, 18, "")
             pill:SetScript("OnClick", function(s)
                 R:SetFlag(state.selected, s.flag, not s.on)
                 UI:RefreshDetail()
@@ -832,7 +752,7 @@ function UI:RebuildFlagGrid()
         end
         local col, ln = (i - 1) % 4, math.floor((i - 1) / 4)
         pill:ClearAllPoints()
-        pill:SetPoint("TOPLEFT", self.secFlags, "BOTTOMLEFT", col * (pw + 6), -6 - ln * 26)
+        pill:SetPoint("TOPLEFT", self.secFlags, "BOTTOMLEFT", col * (pw + 2), -9 - ln * 22)
         pill.flag = fl.key
         pill.color = R:FlagColor(fl)
         pill:SetText(R:FlagLabel(fl))   -- étiquettes perso affichées telles quelles
@@ -918,7 +838,7 @@ end
 function UI:ShowPage(id)
     self.currentPage = id
     for pid, page in pairs(self.pages) do page:SetShown(pid == id) end
-    for _, tab in ipairs(self.tabs) do tab:SetOn(tab.id == id) end
+    for _, tab in ipairs(self.tabs) do tab:SetSelected(tab.id == id) end
     if id == "players" then self:Refresh()
     elseif id == "stats" and self.RefreshStats then self:RefreshStats()
     elseif id == "plates" and self.RefreshPlatesPage then self:RefreshPlatesPage()
@@ -943,7 +863,7 @@ end
 ---------------------------------------------------------------------------
 local share = { mode = "export", onlyFlagged = false, code = "" }
 
--- Petite fenêtre flottante réutilisable (même style que la principale)
+-- Petite fenêtre réutilisable : même cadre que la principale, sans rond, titre à gauche (contenu à partir de -32)
 function UI:MakeDialog(name, w, h, titleText)
     local d = CreateFrame("Frame", name, UIParent)
     d:SetSize(w, h)
@@ -955,82 +875,42 @@ function UI:MakeDialog(name, w, h, titleText)
     d:SetClampedToScreen(true)
     d:Hide()
     tinsert(UISpecialFrames, name)
-    Skin(d, C.bg, { 0, 0, 0, 1 })
-    local shadow = Tex(d, "BACKGROUND", 0, 0, 0, 0.45)
-    shadow:SetDrawLayer("BACKGROUND", -8)
-    shadow:SetPoint("TOPLEFT", -6, 6)
-    shadow:SetPoint("BOTTOMRIGHT", 6, -6)
-
-    local header = CreateFrame("Frame", nil, d)
-    header:SetPoint("TOPLEFT", 1, -1)
-    header:SetPoint("TOPRIGHT", -1, -1)
-    header:SetHeight(40)
-    Tex(header, "BACKGROUND", unpack(C.header)):SetAllPoints()
-    local line = Tex(header, "ARTWORK", unpack(C.accent))
-    line:SetPoint("BOTTOMLEFT"); line:SetPoint("BOTTOMRIGHT"); line:SetHeight(2)
-    header:EnableMouse(true)
-    header:RegisterForDrag("LeftButton")
-    header:SetScript("OnDragStart", function() d:StartMoving() end)
-    header:SetScript("OnDragStop", function() d:StopMovingOrSizing() end)
-    local logo = header:CreateTexture(nil, "ARTWORK")
-    logo:SetTexture(LOGO)
-    logo:SetSize(24, 24)
-    logo:SetPoint("LEFT", 12, 0)
-    local title = Text(header, F.big)
-    title:SetPoint("LEFT", logo, "RIGHT", 8, 0)
-    title:SetText(titleText)
-    d.title = title
-    local close = CreateFrame("Button", nil, header)
-    close:SetSize(28, 28)
-    close:SetPoint("RIGHT", -8, 0)
-    local cx = Text(close, F.big)
-    cx:SetPoint("CENTER")
-    cx:SetText("X")
-    cx:SetTextColor(unpack(C.muted))
-    close:SetScript("OnEnter", function() cx:SetTextColor(unpack(C.red)) end)
-    close:SetScript("OnLeave", function() cx:SetTextColor(unpack(C.muted)) end)
-    close:SetScript("OnClick", function() d:Hide() end)
+    d.title = Shell(d, titleText)
     return d
 end
-UI.Skin, UI.Tex, UI.Text, UI.Button, UI.Pill, UI.Section, UI.F, UI.C, UI.hex = Skin, Tex, Text, Button, Pill, Section, F, C, hex
+UI.Skin, UI.Tex, UI.Text, UI.Button, UI.Pill, UI.Check, UI.Section = Skin, Tex, Text, Button, Pill, Check, Section
+UI.F, UI.C, UI.hex = F, C, hex
 
 ---------------------------------------------------------------------------
 -- Fenêtre « Ajouter un joueur »
 ---------------------------------------------------------------------------
 function UI:CreateAdd()
     if self.addDlg then return end
-    local d = self:MakeDialog("RateMeAddFrame", 380, 176, L["Ajouter un joueur"])
+    local d = self:MakeDialog("RateMeAddFrame", 380, 148, L["Ajouter un joueur"])
     d:SetScale(R.db.settings.scale or 1)
     self.addDlg = d
 
     local help = Text(d, F.s)
-    help:SetPoint("TOPLEFT", 16, -54)
+    help:SetPoint("TOPLEFT", 16, -34)
     help:SetWidth(348)
     help:SetText(L["Nom du personnage (ajoute -Royaume s'il vient d'un autre serveur)."])
 
-    local box = CreateFrame("EditBox", nil, d)
-    box:SetSize(240, 28)
-    box:SetPoint("TOPLEFT", 16, -76)
-    Skin(box, C.input, C.border)
-    box:SetFontObject(F.n)
-    box:SetTextInsets(8, 8, 0, 0)
-    box:SetAutoFocus(false)
+    local box = Kit.Edit(d, 240, 22)
+    box:SetPoint("TOPLEFT", 16, -54)
     box:SetMaxLetters(40)
     local ph = Text(box, F.s)
     ph:SetPoint("LEFT", 8, 0)
     ph:SetText(L["ex : Thrall  ou  Thrall-Royaume"])
     box:SetScript("OnTextChanged", function(s) ph:SetShown(s:GetText() == "") end)
-    box:SetScript("OnEditFocusGained", function(s) s:SetBorderColor(unpack(C.accent)) end)
-    box:SetScript("OnEditFocusLost", function(s) s:SetBorderColor(unpack(C.border)) end)
     box:SetScript("OnEscapePressed", function() d:Hide() end)
     d.box = box
 
-    local ok = Button(d, 100, 28, L["Ajouter"], "accent")
+    local ok = Button(d, 100, 22, L["Ajouter"], "accent")
     ok:SetPoint("LEFT", box, "RIGHT", 8, 0)
     d.ok = ok
 
     d.msg = Text(d, F.s)
-    d.msg:SetPoint("TOPLEFT", box, "BOTTOMLEFT", 0, -10)
+    d.msg:SetPoint("TOPLEFT", box, "BOTTOMLEFT", 0, -8)
     d.msg:SetWidth(348)
 
     local tip = Text(d, F.s)
@@ -1067,37 +947,36 @@ end
 
 function UI:CreateShare()
     if self.share then return end
-    local d = self:MakeDialog("RateMeShareFrame", 480, 440, L["Partager avec tes amis"])
+    local d = self:MakeDialog("RateMeShareFrame", 480, 412, L["Partager avec tes amis"])
     self.share = d
 
     -- onglets
-    local tabExport = Pill(d, 120, 24, L["Exporter"], C.accent)
-    tabExport:SetPoint("TOPLEFT", 16, -54)
-    local tabImport = Pill(d, 120, 24, L["Importer"], C.accent)
+    local tabExport = Pill(d, 100, 20, L["Exporter"])
+    tabExport:SetPoint("TOPLEFT", 12, -32)
+    local tabImport = Pill(d, 100, 20, L["Importer"])
     tabImport:SetPoint("LEFT", tabExport, "RIGHT", 6, 0)
     tabExport:SetScript("OnClick", function() UI:OpenShare("export") end)
     tabImport:SetScript("OnClick", function() UI:OpenShare("import") end)
     d.tabExport, d.tabImport = tabExport, tabImport
 
     d.help = Text(d, F.s)
-    d.help:SetPoint("TOPLEFT", tabExport, "BOTTOMLEFT", 0, -12)
+    d.help:SetPoint("TOPLEFT", tabExport, "BOTTOMLEFT", 4, -8)
     d.help:SetWidth(448)
     d.help:SetSpacing(3)
 
     -- options d'export
-    local optAll = Pill(d, 150, 22, L["Toutes mes notes"], C.gold)
+    local optAll = Pill(d, 150, 18, L["Toutes mes notes"])
     optAll:SetPoint("TOPLEFT", d.help, "BOTTOMLEFT", 0, -10)
-    local optBad = Pill(d, 150, 22, L["Seulement les signalés"], C.red)
+    local optBad = Pill(d, 150, 18, L["Seulement les signalés"], C.red)
     optBad:SetPoint("LEFT", optAll, "RIGHT", 6, 0)
     optAll:SetScript("OnClick", function() share.onlyFlagged = false; UI:RefreshShare() end)
     optBad:SetScript("OnClick", function() share.onlyFlagged = true; UI:RefreshShare() end)
     d.optAll, d.optBad = optAll, optBad
 
     -- zone de texte
-    local box = CreateFrame("Frame", nil, d)
+    local box = Well(d)
     box:SetPoint("TOPLEFT", optAll, "BOTTOMLEFT", 0, -10)
-    box:SetPoint("BOTTOMRIGHT", -16, 56)
-    Skin(box, C.input, C.border)
+    box:SetPoint("BOTTOMRIGHT", -16, 46)
     local scroll = CreateFrame("ScrollFrame", nil, box)
     scroll:SetPoint("TOPLEFT", 8, -6)
     scroll:SetPoint("BOTTOMRIGHT", -8, 6)
@@ -1105,6 +984,7 @@ function UI:CreateShare()
     edit:SetMultiLine(true)
     edit:SetAutoFocus(false)
     edit:SetFontObject(F.s)
+    edit:SetJustifyH("LEFT")
     edit:SetMaxLetters(0)
     edit:SetWidth(430)
     scroll:SetScrollChild(edit)
@@ -1123,20 +1003,18 @@ function UI:CreateShare()
         end
     end)
     edit:SetScript("OnEditFocusGained", function(s)
-        box:SetBorderColor(unpack(C.accent))
         if share.mode == "export" then s:HighlightText() end
     end)
-    edit:SetScript("OnEditFocusLost", function() box:SetBorderColor(unpack(C.border)) end)
     box:EnableMouse(true)
     box:SetScript("OnMouseDown", function() edit:SetFocus() end)
     d.box, d.edit = box, edit
 
     -- bas de fenêtre
     d.status = Text(d, F.s)
-    d.status:SetPoint("BOTTOMLEFT", 16, 22)
+    d.status:SetPoint("BOTTOMLEFT", 16, 20)
     d.status:SetWidth(300)
 
-    local action = Button(d, 140, 28, "", "accent")
+    local action = Button(d, 140, 22, "", "accent")
     action:SetPoint("BOTTOMRIGHT", -16, 14)
     action:SetScript("OnClick", function()
         if share.mode == "export" then
@@ -1169,7 +1047,7 @@ function UI:RefreshShare()
     d.optBad:SetOn(share.onlyFlagged)
     d.box:ClearAllPoints()
     d.box:SetPoint("TOPLEFT", export and d.optAll or d.help, "BOTTOMLEFT", 0, -10)
-    d.box:SetPoint("BOTTOMRIGHT", -16, 56)
+    d.box:SetPoint("BOTTOMRIGHT", -16, 46)
 
     if export then
         d.help:SetText(L["Ce code contient |cffffffffuniquement tes avis|r (notes, étiquettes, commentaires).\nEnvoie-le à tes amis (Discord...) : ils l'importent avec RateMe > Partager > Importer."])
@@ -1201,15 +1079,14 @@ end
 local LOOT_ROWS = 14
 function UI:CreateLoot()
     if self.lootDlg then return end
-    local d = self:MakeDialog("RateMeLootFrame", 460, 70 + LOOT_ROWS * 24 + 16, L["Butin"])
+    local d = self:MakeDialog("RateMeLootFrame", 460, 34 + LOOT_ROWS * 22 + 12, L["Butin"])
     d.rows = {}
     for i = 1, LOOT_ROWS do
         local row = CreateFrame("Button", nil, d)
-        row:SetSize(428, 22)
-        row:SetPoint("TOPLEFT", 16, -52 - (i - 1) * 24)
-        row.bg = Tex(row, "BACKGROUND", unpack(C.row))
-        row.bg:SetAllPoints()
-        Tex(row, "HIGHLIGHT", 1, 1, 1, 0.05):SetAllPoints()
+        row:SetSize(440, 22)
+        row:SetPoint("TOPLEFT", 10, -31 - (i - 1) * 22)
+        Kit.Row(row)
+        row:SetLights(i)
         row.text = Text(row, F.s)
         row.text:SetPoint("LEFT", 8, 0)
         row.text:SetWidth(300)
@@ -1219,20 +1096,20 @@ function UI:CreateLoot()
         row.zone:SetJustifyH("RIGHT")
         row.zone:SetWidth(110)
         row.zone:SetWordWrap(false)
-        row:SetScript("OnEnter", function(r)
+        row:HookScript("OnEnter", function(r)
             if r.item then
                 GameTooltip:SetOwner(r, "ANCHOR_RIGHT")
                 GameTooltip:SetHyperlink(r.item)
                 GameTooltip:Show()
             end
         end)
-        row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        row:HookScript("OnLeave", function() GameTooltip:Hide() end)
         -- clic = lien de l'objet dans le chat (Maj+clic comme d'habitude)
         row:SetScript("OnClick", function(r) if r.item and IsModifiedClick("CHATLINK") then ChatEdit_InsertLink(r.item) end end)
         d.rows[i] = row
     end
     d.empty = Text(d, F.s)
-    d.empty:SetPoint("CENTER")
+    d.empty:SetPoint("CENTER", 0, -10)
     d.empty:SetText(L["Aucun butin enregistré pour ce joueur.\n(seuls les objets verts et + en groupe sont notés)"])
     d.empty:SetJustifyH("CENTER")
     self.lootDlg = d
@@ -1257,6 +1134,7 @@ function UI:OpenLoot(key)
         end
     end
     d.empty:SetShown(#loot == 0)
+    d:SetHeight(34 + math.max(4, math.min(LOOT_ROWS, #loot)) * 22 + 12)   -- juste la place du contenu
     d:Show()
 end
 

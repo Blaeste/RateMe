@@ -127,7 +127,7 @@ function R:SharedLines(p)
             end
         end
         if s.note then parts[#parts + 1] = "|cffcccccc" .. L["« %s »"]:format((s.note:gsub("\n", " "))) .. "|r" end
-        lines[#lines + 1] = L["%s : %s"]:format("|cff8b6cff" .. short(a) .. "|r", table.concat(parts, " · "))
+        lines[#lines + 1] = L["%s : %s"]:format("|cffe8d8b8" .. short(a) .. "|r", table.concat(parts, " · "))
     end
     return lines
 end

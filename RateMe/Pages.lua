@@ -1,57 +1,58 @@
--- RateMe : pages Stats / Options / Corbeille de la fenêtre principale
+-- RateMe : pages Stats / Nameplates / Options / Corbeille de la fenêtre principale
 local ADDON, ns = ...
 local L = ns.L
 local R = ns.R
 local UI = ns.UI
 local C, F = UI.C, UI.F
 local Skin, Tex, Text, Button, Pill, Section, hex = UI.Skin, UI.Tex, UI.Text, UI.Button, UI.Pill, UI.Section, UI.hex
+local Check, Kit = UI.Check, ns.Kit
 
-local PAD = 16
-local PAGE_W = 780
+local PAD, GAP = 10, 8
+local PAGE_W, PAGE_H = 780, 572                 -- hauteur utile sous les onglets
+local COL_W = (PAGE_W - PAD * 2 - GAP) / 2      -- deux colonnes
+local BAR = "Interface\\TargetingFrame\\UI-StatusBar"
 
 local function Panel(parent, w, h)
     local p = CreateFrame("Frame", nil, parent)
     p:SetSize(w, h)
-    Skin(p, C.panel, C.border)
-    return p
+    return Kit.Panel(p)
 end
 
 ---------------------------------------------------------------------------
 -- STATS
 ---------------------------------------------------------------------------
 local function Tile(parent, w, label, color)
-    local t = Panel(parent, w, 72)
+    local t = Panel(parent, w, 56)
     t.value = Text(t, F.title)
-    t.value:SetPoint("TOPLEFT", 14, -12)
+    t.value:SetPoint("TOPLEFT", 14, -11)
     t.value:SetTextColor(unpack(color))
     t.label = Text(t, F.s)
-    t.label:SetPoint("BOTTOMLEFT", 14, 12)
+    t.label:SetPoint("BOTTOMLEFT", 14, 10)
     t.label:SetText(label)
-    local bar = Tex(t, "ARTWORK", unpack(color))
-    bar:SetPoint("TOPLEFT"); bar:SetPoint("BOTTOMLEFT"); bar:SetWidth(3)
     return t
 end
 
 -- Panneau de barres horizontales (classement / répartition)
 local function BarPanel(parent, w, title, nRows)
-    local p = Panel(parent, w, 44 + nRows * 26)
-    local sec = Section(p, title)
-    sec:SetPoint("TOPLEFT", 14, -14)
+    local p = Panel(parent, w, 40 + nRows * 38)
+    local sec = Section(p, title, w - 28)
+    sec:SetPoint("TOPLEFT", 14, -11)
     p.rows = {}
     for i = 1, nRows do
         local row = CreateFrame("Button", nil, p)
         row:SetSize(w - 28, 22)
-        row:SetPoint("TOPLEFT", 14, -36 - (i - 1) * 26)
+        row:SetPoint("TOPLEFT", 14, -42 - (i - 1) * 38)
         row.label = Text(row, F.n)
         row.label:SetPoint("LEFT")
         row.label:SetWidth(120)
         row.label:SetWordWrap(false)
-        row.track = Tex(row, "BACKGROUND", 1, 1, 1, 0.05)
+        row.track = Tex(row, "BACKGROUND", 0, 0, 0, 0.55)
         row.track:SetPoint("LEFT", 128, 0)
-        row.track:SetSize(w - 28 - 128 - 50, 10)
-        row.fill = Tex(row, "ARTWORK", 1, 1, 1, 1)
+        row.track:SetSize(w - 28 - 128 - 50, 12)
+        row.fill = row:CreateTexture(nil, "ARTWORK")
+        row.fill:SetTexture(BAR)
         row.fill:SetPoint("LEFT", row.track, "LEFT")
-        row.fill:SetHeight(10)
+        row.fill:SetHeight(12)
         row.value = Text(row, F.s)
         row.value:SetPoint("RIGHT")
         row.value:SetJustifyH("RIGHT")
@@ -71,8 +72,8 @@ local function BarPanel(parent, w, title, nRows)
                 row.label:SetText(d.label)
                 row.label:SetTextColor(unpack(d.labelColor or C.text))
                 row.value:SetText(d.text or tostring(d.value))
-                local c = d.color or C.accent
-                row.fill:SetColorTexture(c[1], c[2], c[3], 0.85)
+                local c = d.color or C.gold
+                row.fill:SetVertexColor(c[1], c[2], c[3], 0.9)
                 row.fill:SetWidth(math.max(2, row.track:GetWidth() * (max > 0 and d.value / max or 0)))
                 row.key = d.key
                 row:Show()
@@ -90,23 +91,23 @@ function UI:CreateStatsPage()
     local page = self.pages.stats
     local s = {}
     self.stats = s
-    local tw = (PAGE_W - PAD * 2 - 12 * 3) / 4
-    s.tPlayers = Tile(page, tw, L["joueurs dans ton carnet"], C.accent)
+    local tw = (PAGE_W - PAD * 2 - GAP * 3) / 4
+    s.tPlayers = Tile(page, tw, L["joueurs dans ton carnet"], C.text)
     s.tRated = Tile(page, tw, L["joueurs notés"], C.gold)
     s.tFlagged = Tile(page, tw, L["joueurs signalés"], C.red)
     s.tAlerts = Tile(page, tw, L["alertes déclenchées"], C.green)
     for i, t in ipairs({ s.tPlayers, s.tRated, s.tFlagged, s.tAlerts }) do
-        t:SetPoint("TOPLEFT", PAD + (i - 1) * (tw + 12), -12)
+        t:SetPoint("TOPLEFT", PAD + (i - 1) * (tw + GAP), -12)
     end
-    local pw = (PAGE_W - PAD * 2 - 12) / 2
+    local pw = COL_W
     s.most = BarPanel(page, pw, L["Avec qui tu joues le plus"], 6)
-    s.most:SetPoint("TOPLEFT", PAD, -98)
+    s.most:SetPoint("TOPLEFT", PAD, -76)
     s.best = BarPanel(page, pw, L["Tes meilleurs joueurs"], 6)
-    s.best:SetPoint("TOPLEFT", PAD + pw + 12, -98)
+    s.best:SetPoint("TOPLEFT", PAD + pw + GAP, -76)
     s.dist = BarPanel(page, pw, L["Répartition des notes"], 5)
-    s.dist:SetPoint("TOPLEFT", s.most, "BOTTOMLEFT", 0, -12)
+    s.dist:SetPoint("TOPLEFT", s.most, "BOTTOMLEFT", 0, -GAP)
     s.classes = BarPanel(page, pw, L["Classes rencontrées"], 5)
-    s.classes:SetPoint("TOPLEFT", s.best, "BOTTOMLEFT", 0, -12)
+    s.classes:SetPoint("TOPLEFT", s.best, "BOTTOMLEFT", 0, -GAP)
 end
 
 function UI:RefreshStats()
@@ -213,8 +214,8 @@ end
 local function Choice(parent, options, getter, setter, w, refresh)
     local pills = {}
     for i, o in ipairs(options) do
-        local pill = Pill(parent, w or 60, 22, L[o[2]], C.accent)
-        if i == 1 then pill:SetPoint("TOPLEFT") else pill:SetPoint("LEFT", pills[i - 1], "RIGHT", 6, 0) end
+        local pill = Pill(parent, w or 60, 18, L[o[2]])
+        if i == 1 then pill:SetPoint("TOPLEFT") else pill:SetPoint("LEFT", pills[i - 1], "RIGHT", 4, 0) end
         pill:SetScript("OnClick", function()
             setter(o[1])
             if refresh then refresh() else UI:RefreshOptions() end
@@ -234,39 +235,31 @@ function UI:CreateOptionsPage()
     local page = self.pages.options
     local o = { toggles = {} }
     self.opts = o
-    local colW = (PAGE_W - PAD * 2 - 12) / 2
+    local IN = COL_W - 28                             -- largeur utile d'une colonne
 
-    -- Colonne gauche : interrupteurs. Elle défile à la molette (1.8 : trop de réglages pour 590 px).
-    local left = Panel(page, colW, 590)
+    ---------------------------------------------------------------- colonne gauche : cases et seuils
+    local left = Panel(page, COL_W, PAGE_H)
     left:SetPoint("TOPLEFT", PAD, -12)
-    local scroll = CreateFrame("ScrollFrame", nil, left)
-    scroll:SetPoint("TOPLEFT", 1, -1)
-    scroll:SetPoint("BOTTOMRIGHT", -1, 1)
-    local lc = CreateFrame("Frame", nil, scroll)      -- contenu défilant
-    lc:SetSize(colW - 2, 590)
-    scroll:SetScrollChild(lc)
-    local thumb = Tex(left, "OVERLAY", unpack(C.accent))
-    thumb:SetWidth(3)
-    o.scroll, o.thumb = scroll, thumb
-
-    local y = -14                                      -- curseur vertical dans lc
+    local y = -11                                     -- curseur vertical
     local function AddSection(text)
-        local s = Section(lc, text)
-        s:SetPoint("TOPLEFT", 14, y)
-        y = y - 22
-        return s
+        Section(left, text, IN):SetPoint("TOPLEFT", 14, y)
+        y = y - 25
     end
     local function AddToggle(t)
-        local label = Text(lc, F.n)
-        label:SetPoint("TOPLEFT", 14, y)
-        label:SetText(L[t[2]])
-        local desc = Text(lc, F.s)
-        desc:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 0, -3)
-        desc:SetWidth(colW - 100)
-        desc:SetWordWrap(false)
-        desc:SetText(L[t[3]])
-        local sw = Pill(lc, 54, 22, "ON", C.green)
-        sw:SetPoint("TOPRIGHT", -14, y)
+        local sw = Check(left, L[t[2]])
+        sw:SetPoint("TOPLEFT", 14, y)
+        sw.label:ClearAllPoints()
+        local desc
+        if t[3] ~= "" then                            -- libellé doré, explication grise dessous
+            sw.label:SetPoint("TOPLEFT", sw, "TOPRIGHT", 7, 2)
+            desc = Text(sw, F.s)
+            desc:SetPoint("TOPLEFT", sw.label, "BOTTOMLEFT", 0, -1)
+            desc:SetWidth(IN - 24)
+            desc:SetWordWrap(false)
+            desc:SetText(L[t[3]])
+        else
+            sw.label:SetPoint("LEFT", sw, "RIGHT", 7, 0)
+        end
         sw:SetScript("OnClick", function()
             R.db.settings[t[1]] = not SettingOn(t[1])
             if t[1] == "minimap" and ns.Minimap then ns.Minimap:Update() end
@@ -274,20 +267,20 @@ function UI:CreateOptionsPage()
             if (t[1] == "sync" or t[1] == "syncGuild") and ns.Sync then ns.Sync:OnSettingChanged() end
             UI:RefreshOptions()
         end)
-        sw.setting, sw.label, sw.desc = t[1], label, desc
+        sw.setting = t[1]
         o.toggles[#o.toggles + 1] = sw
-        y = y - 38
+        y = y - (desc and 29 or 24)
         return sw
     end
     -- choix sur une ligne, avec un libellé à gauche (ex. seuils du popup)
     local function AddChoiceRow(labelText, options, key, w)
-        local label = Text(lc, F.n)
-        label:SetPoint("TOPLEFT", 14, y - 4)
-        label:SetWidth(100)
+        local label = Text(left, F.n)
+        label:SetPoint("TOPLEFT", 14, y - 3)
+        label:SetWidth(106)
         label:SetWordWrap(false)
         label:SetText(L[labelText])
-        local h = CreateFrame("Frame", nil, lc)
-        h:SetSize(colW - 28 - 110, 22)
+        local h = CreateFrame("Frame", nil, left)
+        h:SetSize(IN - 110, 18)
         h:SetPoint("TOPLEFT", 124, y)
         local c = Choice(h, options,
             function() return R.db.settings[key] or SETTING_DEFAULTS[key] end,
@@ -295,7 +288,7 @@ function UI:CreateOptionsPage()
                 R.db.settings[key] = v
                 if key == "newDays" then R:Changed(true) end   -- « Nouveau » visible sur les nameplates
             end, w)
-        y = y - 30
+        y = y - 22
         return c, label
     end
 
@@ -303,47 +296,49 @@ function UI:CreateOptionsPage()
     for _, t in ipairs(TOGGLES) do AddToggle(t) end
 
     -- Partage & données (1.8)
-    y = y - 6
+    y = y - 3
     AddSection(L["Partage & données"])
     for _, t in ipairs(TOGGLES_18) do AddToggle(t) end
-    o.newDays, o.newDaysLabel = AddChoiceRow("Nouveau pendant", { { 3, "3 jours" }, { 7, "7 jours" }, { 14, "14 jours" } }, "newDays", 62)
+    o.newDays, o.newDaysLabel = AddChoiceRow("Nouveau pendant", { { 3, "3 jours" }, { 7, "7 jours" }, { 14, "14 jours" } }, "newDays", 58)
 
     -- Seuils du popup « Noter ton groupe » (1.8, valeurs en secondes)
-    y = y - 12
+    y = y - 6
     AddSection(L["Popup : temps minimum avec un joueur"])
-    o.popupInst = AddChoiceRow("En instance", { { 60, "1 min" }, { 180, "3 min" }, { 300, "5 min" }, { 600, "10 min" } }, "popupMinInstance", 52)
-    o.popupWorld = AddChoiceRow("Monde ouvert", { { 180, "3 min" }, { 300, "5 min" }, { 600, "10 min" }, { 900, "15 min" } }, "popupMinWorld", 52)
+    o.popupInst = AddChoiceRow("En instance", { { 60, "1 min" }, { 180, "3 min" }, { 300, "5 min" }, { 600, "10 min" } }, "popupMinInstance", 54)
+    o.popupWorld = AddChoiceRow("Monde ouvert", { { 180, "3 min" }, { 300, "5 min" }, { 600, "10 min" }, { 900, "15 min" } }, "popupMinWorld", 54)
+
+    ---------------------------------------------------------------- colonne droite
+    local right = Panel(page, COL_W, PAGE_H)
+    right:SetPoint("TOPLEFT", PAD + COL_W + GAP, -12)
+    local ry = -11
+    -- titre + ligne de choix dessous
+    local function ChoiceBlock(title, options, getter, setter, w, gap)
+        Section(right, title, IN):SetPoint("TOPLEFT", 14, ry)
+        local h = CreateFrame("Frame", nil, right)
+        h:SetSize(IN, 18)
+        h:SetPoint("TOPLEFT", 12, ry - 22)
+        ry = ry - 22 - 18 - (gap or 14)
+        return Choice(h, options, getter, setter, w)
+    end
 
     -- Police (appliquée en direct)
-    y = y - 12
-    local secFont = AddSection(L["Police"])
-    local fontHolder = CreateFrame("Frame", nil, lc)
-    fontHolder:SetSize(340, 22)
-    fontHolder:SetPoint("TOPLEFT", secFont, "BOTTOMLEFT", 0, -8)
     local fontOpts = { { "auto", "Auto" } }
     for _, fo in ipairs(UI.FONTS) do fontOpts[#fontOpts + 1] = { fo.id, fo.name } end
-    o.font = Choice(fontHolder, fontOpts,
+    o.font = ChoiceBlock(L["Police"], fontOpts,
         function() return R.db.settings.font end,
         function(v)
             R.db.settings.font = v
-            local theme
-            for _, t in ipairs(UI.THEMES) do if t.id == R.db.settings.theme then theme = t end end
-            UI:ApplyFont(v == "auto" and (theme and theme.font or "arialn") or v)
-        end, 62)
-    -- chaque pilule est écrite dans sa propre police
+            UI:ApplyFont(v)
+        end, 64)
+    -- chaque nom est écrit dans sa propre police
     for i, pill in ipairs(o.font.pills) do
         local fo = UI.FONTS[i - 1]
-        if fo then pill:GetFontString():SetFont(fo.path, 11, "") end
+        if fo then pill.ownFont = true; pill.label:SetFont(fo.path, 11, "") end
     end
 
     -- Langue (titre bilingue exprès : retrouvable même si l'interface est dans la mauvaise langue)
     -- « Français » / « English » ne se traduisent pas ; « Auto (client) » est identique dans les deux langues.
-    local secLang = Section(lc, "Langue / Language")
-    secLang:SetPoint("TOPLEFT", fontHolder, "BOTTOMLEFT", 0, -18)
-    local langHolder = CreateFrame("Frame", nil, lc)
-    langHolder:SetSize(340, 22)
-    langHolder:SetPoint("TOPLEFT", secLang, "BOTTOMLEFT", 0, -8)
-    o.lang = Choice(langHolder, { { "auto", "Auto (client)" }, { "fr", "Français" }, { "en", "English" } },
+    o.lang = ChoiceBlock("Langue / Language", { { "auto", "Auto (client)" }, { "fr", "Français" }, { "en", "English" } },
         function() return R.db.settings.lang or "auto" end,
         function(v)
             R.db.settings.lang = v
@@ -351,126 +346,48 @@ function UI:CreateOptionsPage()
                 StaticPopupDialogs["RATEME_RELOAD_LANG"].text = L["Changer de langue recharge l'interface. Recharger maintenant ?"]
                 StaticPopup_Show("RATEME_RELOAD_LANG")
             end
-        end, 100)
-    o.langReload = Button(lc, 150, 24, L["Recharger l'UI"], "accent")
-    o.langReload:SetPoint("TOPLEFT", langHolder, "BOTTOMLEFT", 0, -8)
+        end, 76)
+    -- à droite du choix, montrés seulement quand un changement attend le rechargement
+    o.langReload = Button(right, 106, 20, L["Recharger l'UI"], "accent")
+    o.langReload:SetPoint("TOPRIGHT", -14, ry + 33)
     o.langReload:SetScript("OnClick", function() ReloadUI() end)
-    o.langMsg = Text(lc, F.s)
-    o.langMsg:SetPoint("LEFT", o.langReload, "RIGHT", 10, 0)
-    o.langMsg:SetWidth(colW - 28 - 160)
+    o.langMsg = Text(right, F.s)
+    o.langMsg:SetPoint("BOTTOMRIGHT", o.langReload, "TOPRIGHT", 0, 7)
+    o.langMsg:SetJustifyH("RIGHT")
 
-    -- hauteur réelle du contenu : police (22+8) + langue (18+titre+8+22) + bouton (8+24) + marge
-    local contentH = -y + 30 + 18 + 14 + 8 + 22 + 8 + 24 + 16
-    lc:SetHeight(contentH)
-    local viewH = 588
-    local maxScroll = math.max(0, contentH - viewH)
-    local function SetScroll(v)
-        v = math.max(0, math.min(maxScroll, v))
-        scroll:SetVerticalScroll(v)
-        if maxScroll > 0 then
-            local th = math.max(30, viewH * viewH / contentH)
-            thumb:SetHeight(th)
-            thumb:ClearAllPoints()
-            thumb:SetPoint("TOPRIGHT", left, "TOPRIGHT", -2, -1 - (viewH - th) * v / maxScroll)
-            thumb:Show()
-        else
-            thumb:Hide()
-        end
-    end
-    scroll:EnableMouseWheel(true)
-    scroll:SetScript("OnMouseWheel", function(_, delta) SetScroll(scroll:GetVerticalScroll() - delta * 40) end)
-    SetScroll(0)
-
-    -- Colonne droite
-    local right = Panel(page, colW, 590)
-    right:SetPoint("TOPLEFT", PAD + colW + 12, -12)
-
-    -- Thèmes : cartes d'aperçu dessinées avec les couleurs de chaque thème
-    local secTheme = Section(right, L["Thème"])
-    secTheme:SetPoint("TOPLEFT", 14, -14)
-    o.themeCards = {}
-    o.pendingTheme = nil
-    local cw = (colW - 28 - 18) / 4
-    for i, th in ipairs(UI.THEMES) do
-        local card = CreateFrame("Button", nil, right)
-        card:SetSize(cw, 46)
-        local col, ln = (i - 1) % 4, math.floor((i - 1) / 4)
-        card:SetPoint("TOPLEFT", secTheme, "BOTTOMLEFT", col * (cw + 6), -8 - ln * 52)
-        Skin(card, th.panel, th.border)
-        local head = Tex(card, "ARTWORK", unpack(th.header))
-        head:SetPoint("TOPLEFT", 1, -1); head:SetPoint("TOPRIGHT", -1, -1); head:SetHeight(10)
-        local line = Tex(card, "OVERLAY", unpack(th.accent))
-        line:SetPoint("TOPLEFT", head, "BOTTOMLEFT"); line:SetPoint("TOPRIGHT", head, "BOTTOMRIGHT"); line:SetHeight(2)
-        for d, key in ipairs({ "accent", "gold", "red", "green" }) do
-            local dot = Tex(card, "OVERLAY", unpack(th[key]))
-            dot:SetSize(8, 8)
-            dot:SetPoint("TOPRIGHT", card, "TOPRIGHT", -6 - (4 - d) * 11, -17)
-        end
-        local name = card:CreateFontString(nil, "OVERLAY")
-        name:SetFontObject(F.s)
-        name:SetPoint("BOTTOMLEFT", 6, 5)
-        name:SetText(L[th.name])
-        name:SetTextColor(unpack(th.text))
-        card:SetScript("OnClick", function()
-            o.pendingTheme = th.id
-            UI:RefreshOptions()
-        end)
-        card.theme = th
-        o.themeCards[i] = card
-    end
-    o.apply = Button(right, 200, 24, L["Appliquer (recharge l'UI)"], "accent")
-    o.apply:SetPoint("TOPLEFT", secTheme, "BOTTOMLEFT", 0, -8 - 2 * 52 - 2)
-    o.apply:SetScript("OnClick", function()
-        if o.pendingTheme and o.pendingTheme ~= R.db.settings.theme then
-            R.db.settings.theme = o.pendingTheme
-            ReloadUI()
-        end
-    end)
-    o.themeMsg = Text(right, F.s)
-    o.themeMsg:SetPoint("LEFT", o.apply, "RIGHT", 10, 0)
-    o.themeMsg:SetWidth(colW - 28 - 210)
-
-    local secPrune = Section(right, L["Supprimer les fiches vides après"])
-    secPrune:SetPoint("TOPLEFT", o.apply, "BOTTOMLEFT", 0, -18)
-    local pruneHolder = CreateFrame("Frame", nil, right)
-    pruneHolder:SetSize(340, 22)
-    pruneHolder:SetPoint("TOPLEFT", secPrune, "BOTTOMLEFT", 0, -8)
-    o.prune = Choice(pruneHolder, { { 1, "1 jour" }, { 3, "3 jours" }, { 7, "7 jours" }, { 30, "30 jours" }, { 0, "Jamais" } },
+    o.prune = ChoiceBlock(L["Supprimer les fiches vides après"],
+        { { 1, "1 jour" }, { 3, "3 jours" }, { 7, "7 jours" }, { 30, "30 jours" }, { 0, "Jamais" } },
         function() return R.db.settings.pruneDays end,
-        function(v) R.db.settings.pruneDays = v end, 62)
+        function(v) R.db.settings.pruneDays = v end, 64, 4)
     local pruneHelp = Text(right, F.s)
-    pruneHelp:SetPoint("TOPLEFT", pruneHolder, "BOTTOMLEFT", 0, -6)
-    pruneHelp:SetWidth(colW - 28)
+    pruneHelp:SetPoint("TOPLEFT", 14, ry)
+    pruneHelp:SetWidth(IN)
     pruneHelp:SetText(L["Fiche vide = ni note, ni étiquette, ni commentaire. Les vraies rencontres passent par la corbeille (7 jours)."])
+    ry = ry - 28 - 14
 
-    local secScale = Section(right, L["Taille de la fenêtre"])
-    secScale:SetPoint("TOPLEFT", pruneHelp, "BOTTOMLEFT", 0, -18)
-    local scaleHolder = CreateFrame("Frame", nil, right)
-    scaleHolder:SetSize(340, 22)
-    scaleHolder:SetPoint("TOPLEFT", secScale, "BOTTOMLEFT", 0, -8)
-    o.scale = Choice(scaleHolder, { { 0.8, "80%" }, { 0.9, "90%" }, { 1, "100%" }, { 1.1, "110%" }, { 1.2, "120%" } },
+    o.scale = ChoiceBlock(L["Taille de la fenêtre"], { { 0.8, "80%" }, { 0.9, "90%" }, { 1, "100%" }, { 1.1, "110%" }, { 1.2, "120%" } },
         function() return R.db.settings.scale end,
         function(v)
             R.db.settings.scale = v
             UI.frame:SetScale(v)
             if UI.share then UI.share:SetScale(v) end
             if UI.lootDlg then UI.lootDlg:SetScale(v) end
-        end, 62)
+        end, 64)
 
     -- Étiquettes perso
-    local secCustom = Section(right, L["Tes étiquettes perso (%d max)"]:format(R.MAX_CUSTOM_FLAGS))
-    secCustom:SetPoint("TOPLEFT", scaleHolder, "BOTTOMLEFT", 0, -22)
+    local secCustom = Section(right, L["Tes étiquettes perso (%d max)"]:format(R.MAX_CUSTOM_FLAGS), IN)
+    secCustom:SetPoint("TOPLEFT", 14, ry)
     o.customRows = {}
     for i = 1, R.MAX_CUSTOM_FLAGS do
         local row = CreateFrame("Frame", nil, right)
-        row:SetSize(colW - 28, 24)
-        row:SetPoint("TOPLEFT", secCustom, "BOTTOMLEFT", 0, -8 - (i - 1) * 28)
-        row.pill = Pill(row, 150, 22, "", C.accent)
+        row:SetSize(IN, 20)
+        row:SetPoint("TOPLEFT", secCustom, "BOTTOMLEFT", 0, -11 - (i - 1) * 24)
+        row.pill = Pill(row, 130, 18, "")
         row.pill:SetPoint("LEFT")
         row.pill:EnableMouse(false)
         row.kind = Text(row, F.s)
         row.kind:SetPoint("LEFT", row.pill, "RIGHT", 10, 0)
-        row.del = Button(row, 80, 22, L["Supprimer"], "danger")
+        row.del = Button(row, 80, 18, L["Supprimer"], "danger")
         row.del:SetPoint("RIGHT")
         row.del:SetScript("OnClick", function()
             if row.flagKey then
@@ -483,45 +400,38 @@ function UI:CreateOptionsPage()
     end
 
     -- formulaire d'ajout
-    local formY = -8 - R.MAX_CUSTOM_FLAGS * 28 - 8
-    local name = CreateFrame("EditBox", nil, right)
-    name:SetSize(150, 26)
-    name:SetPoint("TOPLEFT", secCustom, "BOTTOMLEFT", 0, formY)
-    Skin(name, C.input, C.border)
-    name:SetFontObject(F.n)
-    name:SetTextInsets(8, 8, 0, 0)
-    name:SetAutoFocus(false)
+    local name = Kit.Edit(right, 160, 20)
+    -- sous la dernière étiquette (place ajustée par RefreshOptions)
+    o.placeForm = function(n) name:SetPoint("TOPLEFT", secCustom, "BOTTOMLEFT", 0, -13 - n * 24) end
+    o.placeForm(0)
     name:SetMaxLetters(14)
     local ph = Text(name, F.s)
     ph:SetPoint("LEFT", 8, 0)
     ph:SetText(L["Nom (ex : Vend des enchants)"])
     name:SetScript("OnTextChanged", function(s) ph:SetShown(s:GetText() == "") end)
     name:SetScript("OnEscapePressed", function(s) s:ClearFocus() end)
-    name:SetScript("OnEditFocusGained", function(s) s:SetBorderColor(unpack(C.accent)) end)
-    name:SetScript("OnEditFocusLost", function(s) s:SetBorderColor(unpack(C.border)) end)
     o.name = name
 
     o.color = 6
     o.swatches = {}
     for i, col in ipairs(R.FLAG_COLORS) do
         local sw = CreateFrame("Button", nil, right)
-        sw:SetSize(20, 20)
-        sw:SetPoint("LEFT", name, "RIGHT", 10 + (i - 1) * 24, 0)
+        sw:SetSize(16, 16)
+        sw:SetPoint("LEFT", name, "RIGHT", 12 + (i - 1) * 23, 0)
         Skin(sw, { col[1], col[2], col[3], 1 }, C.border)
         sw:SetScript("OnClick", function() o.color = i; UI:RefreshOptions() end)
         o.swatches[i] = sw
     end
 
-    o.bad = Pill(right, 120, 22, L["Compte comme signalement"], C.red)
-    o.bad:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -10)
-    o.bad:SetWidth(170)
+    o.bad = Check(right, L["Compte comme signalement"])
+    o.bad:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -9)
     o.bad:SetScript("OnClick", function(s) s:SetOn(not s.on) end)
 
-    local add = Button(right, 100, 24, L["Ajouter"], "accent")
-    add:SetPoint("LEFT", o.bad, "RIGHT", 10, 0)
+    local add = Button(right, 100, 20, L["Ajouter"], "accent")
+    add:SetPoint("TOPRIGHT", name, "BOTTOMLEFT", IN, -8)
     o.msg = Text(right, F.s)
-    o.msg:SetPoint("TOPLEFT", o.bad, "BOTTOMLEFT", 0, -10)
-    o.msg:SetWidth(colW - 28)
+    o.msg:SetPoint("TOPLEFT", o.bad, "BOTTOMLEFT", 0, -9)
+    o.msg:SetWidth(IN)
     add:SetScript("OnClick", function()
         local ok, err = R:AddCustomFlag(name:GetText(), o.color, o.bad.on)
         if ok then
@@ -553,14 +463,11 @@ function UI:RefreshOptions()
     local o, s = self.opts, R.db.settings
     for _, sw in ipairs(o.toggles) do
         local on = SettingOn(sw.setting)
-        sw:SetText(on and "ON" or "OFF")
         sw:SetOn(on)
         -- « … et ma guilde » n'a de sens que si le partage auto est actif
         local usable = sw.setting ~= "syncGuild" or SettingOn("sync")
         if usable then sw:Enable() else sw:Disable() end
         sw:SetAlpha(usable and 1 or 0.4)
-        sw.label:SetAlpha(usable and 1 or 0.4)
-        sw.desc:SetAlpha(usable and 1 or 0.4)
     end
     o.newDays.Refresh()
     o.newDaysLabel:SetAlpha(SettingOn("lvl60") and 1 or 0.5)
@@ -569,31 +476,8 @@ function UI:RefreshOptions()
     o.font.Refresh()
     o.lang.Refresh()
     local langPending = ns.ResolveLang(s.lang or "auto") ~= ns.lang
-    if langPending then o.langReload:Enable() else o.langReload:Disable() end
-    o.langReload:SetAlpha(langPending and 1 or 0.4)
+    o.langReload:SetShown(langPending)
     o.langMsg:SetText(langPending and L["Prendra effet après rechargement"] or "")
-    local current = s.theme
-    local pending = o.pendingTheme or current
-    for _, card in ipairs(o.themeCards) do
-        if card.theme.id == pending then
-            card:SetBorderColor(1, 1, 1, 1)
-        else
-            card:SetBorderColor(unpack(card.theme.border))
-        end
-    end
-    local function ThemeName(id)
-        for _, t in ipairs(UI.THEMES) do if t.id == id then return L[t.name] end end
-        return id
-    end
-    if pending ~= current then
-        o.apply:Enable()
-        o.apply:SetAlpha(1)
-        o.themeMsg:SetText(ThemeName(current) .. " -> " .. hex(C.text) .. ThemeName(pending) .. "|r")
-    else
-        o.apply:Disable()
-        o.apply:SetAlpha(0.4)
-        o.themeMsg:SetText(L["Actuel : %s"]:format(ThemeName(current)))
-    end
     o.prune.Refresh()
     o.scale.Refresh()
     local custom = R.db.customFlags or {}
@@ -611,6 +495,7 @@ function UI:RefreshOptions()
             row:Hide()
         end
     end
+    o.placeForm(#custom)
     for i, sw in ipairs(o.swatches) do
         if i == o.color then sw:SetBorderColor(1, 1, 1, 1) else sw:SetBorderColor(unpack(C.border)) end
     end
@@ -626,7 +511,7 @@ local NP_CONTENT = {
     { "new",       "Étiquette « Nouveau »",        "niveau max atteint il y a peu" },
     { "bad",       "Détail des signalements",      "sinon juste « Signalé »" },
     { "reporters", "Amis qui l'ont signalé",       "quand le signalement vient d'un ami" },
-    { "bg",        "Fond sombre",                  "la « pilule » derrière le texte" },
+    { "bg",        "Fond sombre",                  "derrière le texte" },
     { "bar",       "Barre de couleur",             "or = bien noté, rouge = signalé" },
 }
 local NP_SAMPLES = { { "good", "Bien noté" }, { "bad", "Signalé" }, { "friend", "Signalé par un ami" } }
@@ -665,29 +550,29 @@ function UI:CreatePlatesPage()
     local page = self.pages.plates
     local n = { sample = "good", toggles = {} }
     self.platesPage = n
-    local colW = (PAGE_W - PAD * 2 - 12) / 2
+    local IN = COL_W - 28
     local refresh = function() UI:RefreshPlatesPage(); if ns.Plates then ns.Plates:RefreshAll() end end
 
     -- Colonne gauche : mode + position ---------------------------------------
-    local left = Panel(page, colW, 590)
+    local left = Panel(page, COL_W, PAGE_H)
     left:SetPoint("TOPLEFT", PAD, -12)
 
     local function Holder(anchor, gap)
         local h = CreateFrame("Frame", nil, left)
-        h:SetSize(colW - 28, 22)
-        h:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, gap or -8)
+        h:SetSize(IN, 18)
+        h:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", -2, gap or -9)
         return h
     end
 
-    local secMode = Section(left, L["Afficher le résumé"])
-    secMode:SetPoint("TOPLEFT", 14, -14)
+    local secMode = Section(left, L["Afficher le résumé"], IN)
+    secMode:SetPoint("TOPLEFT", 14, -11)
     local hMode = Holder(secMode)
     n.mode = Choice(hMode, { { "all", "Tout le monde" }, { "bad", "Seulement signalés" }, { "off", "Désactivé" } },
         function() return R.db.settings.plates end,
         function(v) R.db.settings.plates = v end, 108, refresh)
 
-    local secAnchor = Section(left, L["Position de l'ancre"])
-    secAnchor:SetPoint("TOPLEFT", hMode, "BOTTOMLEFT", 0, -20)
+    local secAnchor = Section(left, L["Position de l'ancre"], IN)
+    secAnchor:SetPoint("TOPLEFT", hMode, "BOTTOMLEFT", 2, -18)
     local hAnchor = Holder(secAnchor)
     n.anchor = Choice(hAnchor, { { "TOP", "Au-dessus" }, { "BOTTOM", "En dessous" }, { "LEFT", "À gauche" },
         { "RIGHT", "À droite" }, { "CENTER", "Centre" } },
@@ -695,24 +580,24 @@ function UI:CreatePlatesPage()
         function(v) R.db.settings.np.anchor = v end, 62, refresh)
 
     -- décalage fin X / Y (Maj + clic = pas de 10)
-    local secOff = Section(left, L["Décalage fin (Maj + clic : x10)"])
-    secOff:SetPoint("TOPLEFT", hAnchor, "BOTTOMLEFT", 0, -20)
+    local secOff = Section(left, L["Décalage fin (Maj + clic : x10)"], IN)
+    secOff:SetPoint("TOPLEFT", hAnchor, "BOTTOMLEFT", 2, -18)
     n.offsets = {}
     local prev = secOff
     for i, axis in ipairs({ { "x", "Horizontal" }, { "y", "Vertical" } }) do
         local row = CreateFrame("Frame", nil, left)
-        row:SetSize(colW - 28, 24)
-        row:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, i == 1 and -8 or -6)
+        row:SetSize(IN, 20)
+        row:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, i == 1 and -11 or -5)
         local label = Text(row, F.n)
         label:SetPoint("LEFT")
         label:SetText(L[axis[2]])
-        local minus = Button(row, 26, 22, "-")
+        local minus = Button(row, 26, 18, "-")
         minus:SetPoint("LEFT", 100, 0)
         local val = Text(row, F.n)
         val:SetPoint("LEFT", minus, "RIGHT", 0, 0)
         val:SetWidth(52)
         val:SetJustifyH("CENTER")
-        local plus = Button(row, 26, 22, "+")
+        local plus = Button(row, 26, 18, "+")
         plus:SetPoint("LEFT", val, "RIGHT", 0, 0)
         local function Step(dir)
             local step = (IsShiftKeyDown() and 10 or 1) * dir
@@ -725,45 +610,42 @@ function UI:CreatePlatesPage()
         n.offsets[i] = row
         prev = row
     end
-    local reset = Button(left, 120, 22, L["Recentrer"])
-    reset:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, -8)
+    local reset = Button(left, 100, 18, L["Recentrer"])
+    reset:SetPoint("LEFT", n.offsets[1], "LEFT", 230, 0)
     reset:SetScript("OnClick", function()
         R.db.settings.np.x, R.db.settings.np.y = 0, 0
         refresh()
     end)
     n.reset = reset
 
-    local secSize = Section(left, L["Taille du texte"])
-    secSize:SetPoint("TOPLEFT", reset, "BOTTOMLEFT", 0, -20)
+    local secSize = Section(left, L["Taille du texte"], IN)
+    secSize:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, -18)
     local hSize = Holder(secSize)
     n.size = Choice(hSize, { { 9, "9" }, { 10, "10" }, { 11, "11" }, { 13, "13" }, { 15, "15" }, { 18, "18" } },
         function() return R.db.settings.np.size end,
         function(v) R.db.settings.np.size = v end, 46, refresh)
 
-    local secAlpha = Section(left, L["Opacité"])
-    secAlpha:SetPoint("TOPLEFT", hSize, "BOTTOMLEFT", 0, -20)
+    local secAlpha = Section(left, L["Opacité"], IN)
+    secAlpha:SetPoint("TOPLEFT", hSize, "BOTTOMLEFT", 2, -18)
     local hAlpha = Holder(secAlpha)
     n.alpha = Choice(hAlpha, { { 0.4, "40%" }, { 0.6, "60%" }, { 0.8, "80%" }, { 1, "100%" } },
         function() return R.db.settings.np.alpha end,
         function(v) R.db.settings.np.alpha = v end, 62, refresh)
 
-    local secWhen = Section(left, L["Quand afficher"])
-    secWhen:SetPoint("TOPLEFT", hAlpha, "BOTTOMLEFT", 0, -20)
+    local secWhen = Section(left, L["Quand afficher"], IN)
+    secWhen:SetPoint("TOPLEFT", hAlpha, "BOTTOMLEFT", 2, -18)
     local hWhere = Holder(secWhen)
     n.where = Choice(hWhere, { { "all", "Partout" }, { "instance", "En instance" }, { "world", "Hors instance" } },
         function() return R.db.settings.np.where end,
         function(v) R.db.settings.np.where = v end, 96, refresh)
-    local combatLabel = Text(left, F.n)
-    combatLabel:SetPoint("TOPLEFT", hWhere, "BOTTOMLEFT", 0, -14)
-    combatLabel:SetText(L["Pendant les combats"])
-    local combatDesc = Text(left, F.s)
-    combatDesc:SetPoint("TOPLEFT", combatLabel, "BOTTOMLEFT", 0, -3)
-    combatDesc:SetText(L["OFF : le résumé se cache dès que tu entres en combat"])
-    n.combat = Pill(left, 54, 22, "ON", C.green)
-    n.combat:SetPoint("TOPRIGHT", combatLabel, "TOPLEFT", colW - 28, 2)
+    n.combat = Check(left, L["Pendant les combats"])
+    n.combat:SetPoint("TOPLEFT", hWhere, "BOTTOMLEFT", 2, -10)
     n.combat:SetScript("OnClick", function() NPSet("combat", not R.db.settings.np.combat) end)
+    local combatDesc = Text(left, F.s)
+    combatDesc:SetPoint("TOPLEFT", n.combat, "BOTTOMLEFT", 23, -1)
+    combatDesc:SetText(L["décoché : le résumé se cache dès que tu entres en combat"])
 
-    local defaults = Button(left, 170, 24, L["Réglages par défaut"], "danger")
+    local defaults = Button(left, 160, 20, L["Réglages par défaut"], "danger")
     defaults:SetPoint("BOTTOMLEFT", 14, 14)
     defaults:SetScript("OnClick", function()
         for k, v in pairs(R.NP_DEFAULTS) do R.db.settings.np[k] = v end
@@ -772,14 +654,14 @@ function UI:CreatePlatesPage()
     end)
 
     -- Colonne droite : aperçu + contenu ---------------------------------------
-    local right = Panel(page, colW, 590)
-    right:SetPoint("TOPLEFT", PAD + colW + 12, -12)
+    local right = Panel(page, COL_W, PAGE_H)
+    right:SetPoint("TOPLEFT", PAD + COL_W + GAP, -12)
 
-    local secPrev = Section(right, L["Aperçu en direct"])
-    secPrev:SetPoint("TOPLEFT", 14, -14)
+    local secPrev = Section(right, L["Aperçu en direct"], IN)
+    secPrev:SetPoint("TOPLEFT", 14, -11)
     local stage = CreateFrame("Frame", nil, right)
-    stage:SetSize(colW - 28, 150)
-    stage:SetPoint("TOPLEFT", secPrev, "BOTTOMLEFT", 0, -8)
+    stage:SetSize(IN, 140)
+    stage:SetPoint("TOPLEFT", secPrev, "BOTTOMLEFT", 0, -12)
     Skin(stage, { 0.16, 0.20, 0.17, 1 }, C.border)          -- « sol » vert sombre façon monde du jeu
     -- fausse nameplate : nom + barre de vie
     local plate = CreateFrame("Frame", nil, stage)
@@ -798,23 +680,21 @@ function UI:CreatePlatesPage()
     n.caption:SetJustifyH("CENTER")
 
     local hSample = CreateFrame("Frame", nil, right)
-    hSample:SetSize(colW - 28, 22)
+    hSample:SetSize(IN, 18)
     hSample:SetPoint("TOPLEFT", stage, "BOTTOMLEFT", 0, -8)
     n.sampleChoice = Choice(hSample, NP_SAMPLES, function() return n.sample end,
         function(v) n.sample = v end, 108, function() UI:RefreshPlatesPage() end)
 
-    local secContent = Section(right, L["Contenu"])
-    secContent:SetPoint("TOPLEFT", hSample, "BOTTOMLEFT", 0, -20)
+    local secContent = Section(right, L["Contenu"], IN)
+    secContent:SetPoint("TOPLEFT", hSample, "BOTTOMLEFT", 0, -18)
     for i, t in ipairs(NP_CONTENT) do
-        local y = -8 - (i - 1) * 36
-        local label = Text(right, F.n)
-        label:SetPoint("TOPLEFT", secContent, "BOTTOMLEFT", 0, y)
-        label:SetText(L[t[2]])
-        local desc = Text(right, F.s)
-        desc:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 0, -2)
+        local sw = Check(right, L[t[2]])
+        sw:SetPoint("TOPLEFT", secContent, "BOTTOMLEFT", 0, -13 - (i - 1) * 36)
+        sw.label:ClearAllPoints()
+        sw.label:SetPoint("TOPLEFT", sw, "TOPRIGHT", 7, 2)
+        local desc = Text(sw, F.s)
+        desc:SetPoint("TOPLEFT", sw.label, "BOTTOMLEFT", 0, -1)
         desc:SetText(L[t[3]])
-        local sw = Pill(right, 54, 22, "ON", C.green)
-        sw:SetPoint("TOPRIGHT", label, "TOPLEFT", colW - 28, 2)
         sw:SetScript("OnClick", function() NPSet(t[1], not R.db.settings.np[t[1]]) end)
         sw.setting = t[1]
         n.toggles[i] = sw
@@ -858,19 +738,15 @@ function UI:RefreshPlatesPage()
         local v = np[row.axis] or 0
         row.val:SetText((v > 0 and "+" or "") .. v)
     end
-    local function Switch(sw, on)
-        sw:SetText(on and "ON" or "OFF")
-        sw:SetOn(on and true or false)
-    end
-    Switch(n.combat, np.combat)
-    for _, sw in ipairs(n.toggles) do Switch(sw, np[sw.setting]) end
+    n.combat:SetOn(np.combat)
+    for _, sw in ipairs(n.toggles) do sw:SetOn(np[sw.setting]) end
     self:RefreshPlatePreview()
 end
 
 ---------------------------------------------------------------------------
 -- CORBEILLE
 ---------------------------------------------------------------------------
-local TRASH_ROWS, TRASH_H = 15, 34
+local TRASH_ROWS, TRASH_H = 16, 34
 
 function UI:CreateTrashPage()
     if self.trashPage then return end
@@ -879,18 +755,31 @@ function UI:CreateTrashPage()
     self.trashPage = t
 
     t.info = Text(page, F.s)
-    t.info:SetPoint("TOPLEFT", PAD, -20)
-    t.info:SetWidth(520)
+    t.info:SetPoint("TOPLEFT", PAD + 4, -14)
+    t.info:SetWidth(590)
 
-    local empty = Button(page, 150, 26, L["Vider la corbeille"], "danger")
-    empty:SetPoint("TOPRIGHT", -PAD, -12)
+    local empty = Button(page, 150, 18, L["Vider la corbeille"], "danger")
+    empty:SetPoint("TOPRIGHT", -PAD, -11)
     empty:SetScript("OnClick", function()
         StaticPopupDialogs["RATEME_EMPTY_TRASH"].text = L["Vider définitivement la corbeille de RateMe ?"]
         StaticPopup_Show("RATEME_EMPTY_TRASH")
     end)
 
     local list = Panel(page, PAGE_W - PAD * 2, TRASH_ROWS * TRASH_H + 8)
-    list:SetPoint("TOPLEFT", PAD, -48)
+    list:SetPoint("TOPLEFT", PAD, -33)
+    local bar = Kit.ScrollBar(list)
+    bar:SetPoint("TOPRIGHT", -8, -18)
+    bar:SetPoint("BOTTOMRIGHT", -8, 18)
+    bar:SetMinMaxValues(0, 0)
+    bar:SetValueStep(1)
+    bar:SetObeyStepOnDrag(true)
+    bar:SetScript("OnValueChanged", function(_, v)
+        v = math.floor(v + 0.5)
+        if t.syncBar or v == t.offset then return end   -- changement venu de RefreshTrash
+        t.offset = v
+        UI:RefreshTrash()
+    end)
+    t.bar = bar
     list:EnableMouseWheel(true)
     list:SetScript("OnMouseWheel", function(_, delta)
         t.offset = t.offset - delta * 3
@@ -899,19 +788,20 @@ function UI:CreateTrashPage()
     t.rows = {}
     for i = 1, TRASH_ROWS do
         local row = CreateFrame("Frame", nil, list)
-        row:SetSize(PAGE_W - PAD * 2 - 8, TRASH_H - 3)
+        row:SetSize(PAGE_W - PAD * 2 - 28, TRASH_H)
         row:SetPoint("TOPLEFT", 4, -4 - (i - 1) * TRASH_H)
-        Tex(row, "BACKGROUND", unpack(C.row)):SetAllPoints()
-        row.bar = Tex(row, "ARTWORK", 1, 1, 1, 1)
-        row.bar:SetPoint("TOPLEFT"); row.bar:SetPoint("BOTTOMLEFT"); row.bar:SetWidth(3)
+        Kit.Row(row)
+        row:SetLights(i)
+        row.class = Kit.ClassIcon(row, 22)
+        row.class:SetPoint("LEFT", 6, 0)
         row.name = Text(row, F.n)
-        row.name:SetPoint("LEFT", 12, 0)
-        row.name:SetWidth(200)
+        row.name:SetPoint("LEFT", 35, 0)
+        row.name:SetWidth(178)
         row.info = Text(row, F.s)
         row.info:SetPoint("LEFT", 220, 0)
         row.info:SetWidth(380)
         row.info:SetWordWrap(false)
-        row.restore = Button(row, 100, 24, L["Restaurer"], "accent")
+        row.restore = Button(row, 96, 20, L["Restaurer"])
         row.restore:SetPoint("RIGHT", -6, 0)
         row.restore:SetScript("OnClick", function()
             if row.key then
@@ -945,6 +835,11 @@ function UI:RefreshTrash()
     table.sort(keys, function(a, b) return trash[a].t > trash[b].t end)
     local n = #keys
     t.offset = math.max(0, math.min(t.offset, n - TRASH_ROWS))
+    t.syncBar = true
+    t.bar:SetMinMaxValues(0, math.max(0, n - TRASH_ROWS))
+    t.bar:SetValue(t.offset)
+    t.bar:SetActive(n > TRASH_ROWS)
+    t.syncBar = false
     t.info:SetText(L["%d fiche(s)  ·  supprimées définitivement au bout de 7 jours  ·  molette pour défiler"]:format(n))
     for i, row in ipairs(t.rows) do
         local key = keys[t.offset + i]
@@ -953,7 +848,7 @@ function UI:RefreshTrash()
             local p = e.p
             local r, g, b = R:ClassColor(p.class)
             row.key = key
-            row.bar:SetColorTexture(r, g, b, 1)
+            row.class:SetClass(p.class)
             row.name:SetText(R.ShortName(key))
             row.name:SetTextColor(r, g, b)
             local why = e.why == "auto" and L["suppression auto (fiche vide)"] or L["supprimée à la main"]

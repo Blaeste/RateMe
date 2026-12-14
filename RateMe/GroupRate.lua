@@ -104,7 +104,7 @@ end
 ---------------------------------------------------------------------------
 -- Fenêtre
 ---------------------------------------------------------------------------
-local ROW_H = 34
+local ROW_H = 30
 
 function G:Create()
     if self.frame then return end
@@ -115,26 +115,27 @@ function G:Create()
     self.frame = d
 
     d.sub = UI.Text(d, F.s)
-    d.sub:SetPoint("TOPLEFT", 16, -50)
+    d.sub:SetPoint("TOPLEFT", 14, -32)
 
     d.rows = {}
     for i = 1, MAX_MEMBERS do
         local row = CreateFrame("Frame", nil, d)
-        row:SetSize(438, ROW_H - 4)
-        row:SetPoint("TOPLEFT", 16, -72 - (i - 1) * ROW_H)
-        UI.Tex(row, "BACKGROUND", unpack(C.row)):SetAllPoints()
-        row.bar = UI.Tex(row, "ARTWORK", 1, 1, 1, 1)
-        row.bar:SetPoint("TOPLEFT"); row.bar:SetPoint("BOTTOMLEFT"); row.bar:SetWidth(3)
+        row:SetSize(450, ROW_H)
+        row:SetPoint("TOPLEFT", 10, -50 - (i - 1) * ROW_H)
+        ns.Kit.Row(row)
+        row:SetLights(i)
+        row.class = ns.Kit.ClassIcon(row, 22)
+        row.class:SetPoint("LEFT", 4, 0)
         row.name = UI.Text(row, F.n)
-        row.name:SetPoint("LEFT", 12, 0)
-        row.name:SetWidth(130)
+        row.name:SetPoint("LEFT", 33, 0)
+        row.name:SetWidth(118)
         row.name:SetWordWrap(false)
 
         row.stars = {}
         for s = 1, 5 do
             local b = CreateFrame("Button", nil, row)
             b:SetSize(18, 18)
-            b:SetPoint("LEFT", row, "LEFT", 150 + (s - 1) * 22, 0)
+            b:SetPoint("LEFT", row, "LEFT", 158 + (s - 1) * 22, 0)
             b.tex = b:CreateTexture(nil, "ARTWORK")
             b.tex:SetAllPoints()
             b.tex:SetTexture(R.STAR)
@@ -154,23 +155,23 @@ function G:Create()
             row.stars[s] = b
         end
 
-        row.skull = UI.Pill(row, 70, 22, "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_8:12|t " .. L["Éviter"], C.red)
-        row.skull:SetPoint("LEFT", row, "LEFT", 270, 0)
+        row.skull = UI.Pill(row, 78, 18, "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_8:12|t " .. L["Éviter"], C.red)
+        row.skull:SetPoint("LEFT", row, "LEFT", 280, 0)
         row.skull:SetScript("OnClick", function(s)
             R:SetAvoid(row.key, not s.on)
             G:RefreshRow(row)
         end)
 
-        row.card = UI.Button(row, 80, 22, L["Fiche"])
+        row.card = UI.Button(row, 72, 20, L["Fiche"])
         row.card:SetPoint("RIGHT", -6, 0)
         row.card:SetScript("OnClick", function() UI:Open(row.key) end)
 
         d.rows[i] = row
     end
 
-    d.done = UI.Button(d, 120, 26, L["Terminé"], "accent")
+    d.done = UI.Button(d, 120, 22, L["Terminé"], "accent")
     d.done:SetScript("OnClick", function() d:Hide() end)
-    d.never = UI.Button(d, 150, 26, L["Ne plus proposer"])
+    d.never = UI.Button(d, 150, 22, L["Ne plus proposer"])
     d.never:SetScript("OnClick", function()
         R.db.settings.popup = false
         R.Print(L["popup de fin de groupe désactivé (/rate popup pour le remettre)."])
@@ -182,7 +183,7 @@ function G:RefreshRow(row)
     local p = R.db.players[row.key]
     if not p then return end
     local r, g, b = R:ClassColor(p.class)
-    row.bar:SetColorTexture(r, g, b, 1)
+    row.class:SetClass(p.class)
     row.name:SetText(R.ShortName(row.key))
     row.name:SetTextColor(r, g, b)
     local v = math.floor((p.rating or 0) + 0.5)
@@ -212,7 +213,7 @@ function G:Show(list, where, reason)
     local head = reason and (L[reason] .. (where and (" (" .. where .. ")") or "") .. "  ·  ")
         or (where and (L["Fin de %s"]:format(where) .. "  ·  ") or "")
     d.sub:SetText(head .. L["Une étoile = note rapide (affine ensuite dans la fiche)"])
-    d:SetHeight(72 + n * ROW_H + 50)
+    d:SetHeight(50 + n * ROW_H + 42)
     d.done:ClearAllPoints()
     d.done:SetPoint("BOTTOMRIGHT", -16, 14)
     d.never:ClearAllPoints()

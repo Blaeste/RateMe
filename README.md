@@ -8,7 +8,7 @@
 
 <p align="center"><a href="https://www.curseforge.com/wow/addons/rateme-blacklist-player-notes">Download on CurseForge</a></p>
 
-<p align="center">WoW Forever (modern client, Interface 16001, level 60) · English &amp; French · v1.8.2</p>
+<p align="center">WoW Forever (modern client, Interface 16001, level 60) · English &amp; French · v1.9.0</p>
 
 ---
 
@@ -31,7 +31,7 @@
 - **Group history** (last 5 groups per player) and **loot log** (Need / Greed / wins of group members).
 - **Max level date**: "Level 60 for 3 days" and a **New** badge, from the "Master" class achievement of the players you meet (shared by their whole account).
 - **Sharing**: export / import codes to swap ratings with friends, and optional auto-share with friends (and guild). Imported ratings are kept apart from your own.
-- **Stats page**, trash with restore, automatic clean-up of empty entries, 7 colour themes, window scale, minimap button and addon compartment entry.
+- **Stats page**, trash with restore, automatic clean-up of empty entries, choice of font, window scale, minimap button and addon compartment entry.
 
 ## Installation
 
@@ -76,7 +76,7 @@ Your logbook is saved locally in the `RateMeDB` SavedVariables file. Nothing is 
 
 | | |
 |---|---|
-| ![Your stats](gallery/rm-2-stats.png) | ![Options and themes](gallery/rm-3-options.png) |
+| ![Your stats](gallery/rm-2-stats.png) | ![Options](gallery/rm-3-options.png) |
 
 ## License
 

@@ -31,10 +31,11 @@ local function GetTag(plate)
         t.text:SetFont(FONT, 11, "")            -- une police AVANT tout SetText (sinon erreur WoW)
         t.text:SetTextColor(0.92, 0.92, 0.96)
         t.text:SetShadowOffset(1, -1)
-        -- « pilule » sombre derrière le texte + barre de couleur à gauche
+        -- fond sombre derrière le texte + barre de couleur à gauche
         t.bg = t:CreateTexture(nil, "BACKGROUND")
-        t.bg:SetColorTexture(0.067, 0.071, 0.094, 0.85)
+        t.bg:SetColorTexture(0.05, 0.045, 0.04, 0.85)
         t.bg:SetAllPoints()
+        t.edge = ns.Kit.Border(t, { 0.27, 0.26, 0.24 }, 1, "BACKGROUND")   -- fin bord gris, avec le fond
         t.bar = t:CreateTexture(nil, "ARTWORK")
         t.bar:SetPoint("TOPLEFT")
         t.bar:SetPoint("BOTTOMLEFT")
@@ -57,6 +58,7 @@ function P:Style(t, plate)
     t:ClearAllPoints()
     t:SetPoint(a[1], plate, a[2], a[3] + np.x, a[4] + np.y)
     t.bg:SetShown(np.bg)
+    t.edge:SetShown(np.bg and true or false)
     t.bar:SetShown(np.bar)
     t:SetAlpha(np.alpha)
 end
@@ -100,7 +102,7 @@ function P:TextFor(p)
         end
         if np.reporters and not (p.avoid or R:HasBadFlag(p)) then
             -- signalé uniquement par des amis : on dit par qui
-            s = s .. " |cffa08cff(" .. table.concat(R:SharedReporters(p), ", ") .. ")|r"
+            s = s .. " |cffd8c8a8(" .. table.concat(R:SharedReporters(p), ", ") .. ")|r"
         end
         local rt = RatingText(p, np)
         if rt then s = s .. " " .. rt end

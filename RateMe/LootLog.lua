@@ -81,7 +81,7 @@ end
 -- Texte court d'une entrée : "12/11 · Need sur [Épée] · Mortemines"
 function Loot:EntryText(e)
     local label = self.KIND_LABEL[e.kind]
-    return string.format("|cff8f94a8%s|r  %s%s|r %s", date(L["%d/%m %H:%M"], e.t),
+    return string.format("|cffa89f94%s|r  %s%s|r %s", date(L["%d/%m %H:%M"], e.t),
         self.KIND_COLOR[e.kind] or "", label and L[label] or e.kind, e.item)
 end
 
