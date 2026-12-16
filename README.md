@@ -8,7 +8,7 @@
 
 <p align="center"><a href="https://www.curseforge.com/wow/addons/rateme-blacklist-player-notes">Download on CurseForge</a></p>
 
-<p align="center">WoW Forever (modern client, Interface 16001, level 60) · English &amp; French · v1.9.0</p>
+<p align="center">WoW Forever (modern client, Interface 16001, level 60) · English &amp; French · v1.9.1</p>
 
 ---
 
@@ -37,7 +37,7 @@
 
 ## Installation
 
-1. Download the latest release zip from CurseForge.
+1. Download the latest release zip from [CurseForge](https://www.curseforge.com/wow/addons/rateme-blacklist-player-notes) or the [Releases](../../releases) page.
 2. Extract it so that the `RateMe` folder ends up in `World of Warcraft/_forever_/Interface/AddOns/`.
 3. Restart the game or type `/reload`, and check that *RateMe* is enabled in the AddOns list.
 4. Type `/rate` to open your logbook.
