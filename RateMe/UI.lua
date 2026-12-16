@@ -212,6 +212,7 @@ end
 
 local function DisplayName(key)
     local name, realm = SplitKey(key)
+    if R:NoRealms() then return R.ShortName(key) end   -- Forever : « Prénom Nom », d'une seule couleur
     if realm and realm ~= R:MyRealm() then
         return name .. hex(C.muted) .. " - " .. realm .. "|r"
     end
@@ -555,7 +556,7 @@ function UI:CreateDetail(f)
         if state.selected then
             -- texte posé à l'affichage : la langue n'est connue qu'après ADDON_LOADED
             StaticPopupDialogs["RATEME_DELETE"].text = L["Oublier %s et sa fiche ?"]
-            StaticPopup_Show("RATEME_DELETE", SplitKey(state.selected), nil, state.selected)
+            StaticPopup_Show("RATEME_DELETE", R.ShortName(state.selected), nil, state.selected)
         end
     end)
 
@@ -938,7 +939,9 @@ function UI:OpenAdd()
     self:CreateAdd()
     local d = self.addDlg
     local key = R:UnitKey("target")
-    d.box:SetText(key and (key:match("^(.-)%-" .. R:MyRealm():gsub("%p", "%%%0") .. "$") or key) or "")
+    if key and R:NoRealms() then key = R.ShortName(key)
+    elseif key then key = key:match("^(.-)%-" .. R:MyRealm():gsub("%p", "%%%0") .. "$") or key end
+    d.box:SetText(key or "")
     d.msg:SetText("")
     d:Show()
     d.box:SetFocus()
@@ -1066,7 +1069,7 @@ function UI:RefreshShare()
         d.action:SetText(L["Importer"])
         local friends = {}
         for author, info in pairs(R.db.friends or {}) do
-            friends[#friends + 1] = R.ShortName(author) .. " (" .. info.count .. ")"
+            friends[#friends + 1] = R:ColorName(author) .. hex(C.muted) .. " (" .. info.count .. ")"
         end
         table.sort(friends)
         d.status:SetText(#friends > 0 and (hex(C.muted) .. L["Déjà importés : %s"]:format(table.concat(friends, ", ")) .. "|r") or "")
@@ -1120,7 +1123,7 @@ function UI:OpenLoot(key)
     local d = self.lootDlg
     local p = R.db.players[key]
     local loot = p and p.loot or {}
-    d.title:SetText(L["Butin de %s"]:format((SplitKey(key))))
+    d.title:SetText(L["Butin de %s"]:format(R:ColorName(key)))
     for i, row in ipairs(d.rows) do
         local e = loot[i]
         if e then

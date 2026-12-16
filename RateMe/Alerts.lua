@@ -140,7 +140,7 @@ function A:CheckNear(unit)
     if time() - (alertedNear[key] or 0) < NEAR_COOLDOWN then return end
     alertedNear[key] = time()
     CountAlert()
-    self:Toast(key, L["%s est dans le coin"]:format(R.ShortName(key)), self:Reasons(p), "bad")
+    self:Toast(key, L["%s est dans le coin"]:format(R:ColorName(key)), self:Reasons(p), "bad")
     PlaySound(SOUNDKIT and SOUNDKIT.RAID_WARNING or 8959)
 end
 
@@ -152,7 +152,7 @@ function A:CheckWhisper(sender)
     if time() - (alertedWhisper[key] or 0) < WHISPER_COOLDOWN then return end
     alertedWhisper[key] = time()
     CountAlert()
-    self:Toast(key, L["%s te chuchote"]:format(R.ShortName(key)), self:Reasons(p), "bad")
+    self:Toast(key, L["%s te chuchote"]:format(R:ColorName(key)), self:Reasons(p), "bad")
 end
 
 ---------------------------------------------------------------------------

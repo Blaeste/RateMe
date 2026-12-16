@@ -53,8 +53,8 @@ local function split(line, sep)
     for field in (line .. sep):gmatch("(.-)" .. sep) do t[#t + 1] = field end
     return t
 end
-local function short(author) return author:match("^[^-]+") or author end
-R.ShortName = short
+local function short(author) return R.ShortName(author) end
+local function first(author) return (author:match("^[^-]+") or author):lower() end
 
 ---------------------------------------------------------------------------
 -- Avis des amis : helpers utilisés partout (liste, alertes, nameplates...)
@@ -127,7 +127,7 @@ function R:SharedLines(p)
             end
         end
         if s.note then parts[#parts + 1] = "|cffcccccc" .. L["« %s »"]:format((s.note:gsub("\n", " "))) .. "|r" end
-        lines[#lines + 1] = L["%s : %s"]:format("|cffe8d8b8" .. short(a) .. "|r", table.concat(parts, " · "))
+        lines[#lines + 1] = L["%s : %s"]:format(R:ColorName(a, "e8d8b8"), table.concat(parts, " · "))
     end
     return lines
 end
@@ -277,7 +277,7 @@ function R:ForgetFriend(name)
     for _, p in pairs(self.db.players) do
         if p.shared then
             for author in pairs(p.shared) do
-                if short(author):lower() == name or author:lower() == name then
+                if short(author):lower() == name or first(author) == name or author:lower() == name then
                     p.shared[author] = nil
                     removed = removed + 1
                 end
@@ -287,7 +287,7 @@ function R:ForgetFriend(name)
     end
     if self.db.friends then
         for author in pairs(self.db.friends) do
-            if short(author):lower() == name or author:lower() == name then self.db.friends[author] = nil end
+            if short(author):lower() == name or first(author) == name or author:lower() == name then self.db.friends[author] = nil end
         end
     end
     self:Changed(true)

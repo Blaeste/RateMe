@@ -604,7 +604,9 @@ function R:BuildList(filter, search, sortMode)
         elseif filter == "rated" then ok = self:HasNote(p)
         elseif filter == "flagged" then ok = self:IsFlagged(p) end
         if ok and search ~= "" then
-            ok = key:lower():find(search, 1, true)
+            local k = key:lower()
+            ok = k:find(search, 1, true)
+                or (k:gsub("%-", " ")):find(search, 1, true)     -- « prénom nom » comme affiché
                 or (p.note and p.note:lower():find(search, 1, true))
                 or (p.guild and p.guild:lower():find(search, 1, true))
                 or (p.zone and p.zone:lower():find(search, 1, true))
@@ -643,6 +645,34 @@ function R:ClassColor(class)
     local c = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
     if c then return c.r, c.g, c.b end
     return 1, 0.82, 0
+end
+
+---------------------------------------------------------------------------
+-- Affichage des noms (la clé, elle, reste « Prénom-Nom » / « Nom-Royaume »)
+---------------------------------------------------------------------------
+-- WoW Forever n'a pas de royaume (GetRealmName() vide) : la 2e partie de la clé
+-- est le nom de famille du personnage -> on affiche « Prénom Nom »
+function R:NoRealms()
+    return (GetRealmName and GetRealmName() or "") == ""
+end
+
+function R.ShortName(key)
+    key = tostring(key or "")
+    local name, rest = key:match("^([^-]+)-(.*)$")
+    if not name then return key end
+    if rest ~= "" and R:NoRealms() then return name .. " " .. rest end
+    return name
+end
+
+-- Le même nom, en entier dans la couleur de classe (sinon couleur `hex`, sinon sans couleur)
+function R:ColorName(key, hex)
+    local p = self.db and self.db.players[key]
+    local name = R.ShortName(key)
+    if p and p.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[p.class] then
+        local r, g, b = self:ClassColor(p.class)
+        return string.format("|cff%02x%02x%02x%s|r", r * 255, g * 255, b * 255, name)
+    end
+    return hex and ("|cff" .. hex .. name .. "|r") or name
 end
 
 function R:Ago(t)
@@ -690,7 +720,7 @@ R.roster = {}
 function R:OnJoin(key)
     local p = self.db.players[key]
     if not p or not self:HasNote(p) then return end
-    local name = key:match("^[^-]+")
+    local name = R.ShortName(key)
     local flags = self:FlagsText(p)
     if self:IsFlagged(p) then
         local mine = p.avoid or self:HasBadFlag(p)
@@ -711,7 +741,7 @@ function R:OnJoin(key)
         if UIErrorsFrame then UIErrorsFrame:AddMessage(msg, 1, 0.2, 0.2) end
         PlaySound(SOUNDKIT and SOUNDKIT.RAID_WARNING or 8959)
     else
-        local s = name .. " " .. self:Stars(p.rating)
+        local s = self:ColorName(key) .. " " .. self:Stars(p.rating)
         if flags ~= "" then s = s .. " [" .. flags .. "]" end
         if p.note then s = s .. " |cffcccccc- " .. p.note .. "|r" end
         Print(L["déjà rencontré : %s"]:format(s))

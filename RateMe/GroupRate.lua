@@ -75,7 +75,7 @@ local function OfferLeaver(key, at)
     if not m or m.offered or lastLeave ~= at or not IsInGroup() then return end
     m.offered = true
     local where = session.instance
-    ns.Alerts:Toast(key, L["%s a quitté le groupe"]:format(R.ShortName(key)),
+    ns.Alerts:Toast(key, L["%s a quitté le groupe"]:format(R:ColorName(key)),
         L["Clic : noter  ·  clic droit : ignorer"], "info", function()
             m.rated = true   -- ne réapparaîtra pas dans le popup de fin de groupe
             G:Show({ key }, where, "a quitté le groupe")   -- clé : traduite dans G:Show
