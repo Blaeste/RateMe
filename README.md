@@ -8,7 +8,7 @@
 
 <p align="center"><a href="https://www.curseforge.com/wow/addons/rateme-blacklist-player-notes">Download on CurseForge</a></p>
 
-<p align="center">WoW Forever (modern client, Interface 16001, level 60) · English &amp; French · v1.9.1</p>
+<p align="center">WoW Forever (modern client, Interface 16001, level 60) · English &amp; French · v1.9.2</p>
 
 ---
 
