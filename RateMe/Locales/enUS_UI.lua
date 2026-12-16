@@ -79,8 +79,8 @@ E["pas noté"] = "not rated"
 ---------------------------------------------------------------------------
 -- UI.lua : fenêtre « Ajouter un joueur »
 ---------------------------------------------------------------------------
-E["Nom du personnage (ajoute -Royaume s'il vient d'un autre serveur)."] = "Character name (add -Realm if they are from another server)."
-E["ex : Thrall  ou  Thrall-Royaume"] = "e.g. Thrall  or  Thrall-Realm"
+E["Nom du personnage tel qu'il s'affiche en jeu."] = "Character name, as shown in game."
+E["ex : Jaina Portvaillant  ou  Thrall"] = "e.g. Jaina Proudmoore  or  Thrall"
 E["Ajouter"] = "Add"
 E["Astuce : clic droit ou %sCtrl + clic|r sur un pseudo dans le chat."] = "Tip: right-click or %sCtrl + click|r a name in chat."
 

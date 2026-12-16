@@ -50,7 +50,7 @@ E["C'est toi !"] = "That's you!"
 E["Ce joueur est de l'autre faction."] = "This player is from the other faction."
 E["Tape le nom d'un joueur."] = "Type a player name."
 E["Nom invalide : des lettres uniquement (et -Royaume si besoin)."] = "Invalid name: letters only (plus -Realm if needed)."
-E["Un nom de personnage fait entre 2 et 12 lettres."] = "A character name is 2 to 12 letters long."
+E["« %s » : un nom de personnage fait entre 2 et 12 lettres."] = "\"%s\": a character name is 2 to 12 letters long."
 
 -- R:Ago
 E["à l'instant"] = "just now"

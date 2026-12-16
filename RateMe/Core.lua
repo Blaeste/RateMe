@@ -45,6 +45,13 @@ function R:FullName(name, realm)
         local n, r = strsplit("-", name, 2)
         name, realm = n, r
     end
+    -- WoW Forever : le chat et les chuchotements donnent « Prénom Nom »,
+    -- les unités (cible, groupe) donnent Prénom + Nom à part -> même clé « Prénom-Nom »
+    if (not realm or realm == "") and name:find("%s") then
+        name, realm = name:match("^%s*(%S+)%s*(.-)%s*$")
+        realm = realm and realm:gsub("%s", "")
+    end
+    if not name or name == "" then return nil end
     if not realm or realm == "" then realm = self:MyRealm() end
     return name .. "-" .. realm
 end
@@ -324,19 +331,60 @@ function R:AddKey(key, unit)
     return key, existed
 end
 
--- « Thrall », « thrall-Mon Royaume »... -> clé normalisée
+-- Majuscules / minuscules des lettres accentuées (latin) et cyrilliques, en UTF-8
+local UPPER, LOWER = {}, {}
+for b = 0xA0, 0xBE do       -- à..þ -> À..Þ (sauf ÷)
+    if b ~= 0xB7 then UPPER["\195" .. string.char(b)] = "\195" .. string.char(b - 32) end
+end
+for i = 0, 15 do            -- а..п -> А..П, р..я -> Р..Я
+    UPPER["\208" .. string.char(0xB0 + i)] = "\208" .. string.char(0x90 + i)
+    UPPER["\209" .. string.char(0x80 + i)] = "\208" .. string.char(0xA0 + i)
+end
+UPPER["\209\145"] = "\208\129"   -- ё -> Ё
+for lo, up in pairs(UPPER) do LOWER[up] = lo end
+local UTF8_CHAR = "[%z\1-\127\194-\244][\128-\191]*"
+
+-- « jAINA » -> « Jaina », « élise » -> « Élise » (comme le jeu écrit les noms)
+local function Capitalize(word)
+    local first, rest = word:match("^(" .. UTF8_CHAR .. ")(.*)$")
+    if not first then return word end
+    rest = rest:gsub(UTF8_CHAR, function(c) return LOWER[c] or c:lower() end)
+    return (UPPER[first] or first:upper()) .. rest
+end
+
+local function Letters(s)   -- nombre de lettres (et non d'octets)
+    return select(2, s:gsub("[^\128-\191]", ""))
+end
+
+-- Ce que l'on tape -> clé normalisée. Accepte « Thrall », « Thrall-Royaume »,
+-- et sur WoW Forever « Prénom Nom » ou « Prénom-Nom » (le nom de famille tient lieu de royaume).
 function R:AddByName(text)
-    text = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", "")
+    text = tostring(text or "")
+        :gsub("\194\160", " ")                          -- espace insécable
+        :gsub("\226\128[\139-\143]", "")                -- caractères invisibles (largeur nulle...)
+        :gsub("\239\187\191", "")
+        :gsub("[%[%]%(%)%*]", " ")                      -- [Nom], Nom (*)
+    text = text:gsub("^[%s%-]+", ""):gsub("[%s%-]+$", "")
     if text == "" then return nil, L["Tape le nom d'un joueur."] end
-    local name, realm = strsplit("-", text, 2)
-    name = (name or ""):gsub("%s", "")
+    local name, realm = text:match("^([^%s%-]+)[%s%-]+(.+)$")
+    name = name or text
     if name:find("[%d%p]") then return nil, L["Nom invalide : des lettres uniquement (et -Royaume si besoin)."] end
-    local len = strlenutf8 and strlenutf8(name) or #name
-    if len < 2 or len > 12 then return nil, L["Un nom de personnage fait entre 2 et 12 lettres."] end
-    name = name:sub(1, 1):upper() .. name:sub(2):lower()
+    local len = Letters(name)
+    if len < 2 or len > 12 then return nil, L["« %s » : un nom de personnage fait entre 2 et 12 lettres."]:format(name) end
+    name = Capitalize(name)
     if realm then
         realm = realm:gsub("[%s%-']", "")
         if realm == "" then realm = nil end
+    end
+    -- sur Forever, le « royaume » est un nom de famille : même mise en forme que le prénom,
+    -- sauf s'il mêle déjà majuscules et minuscules (un vrai royaume : « ArgentDawn »)
+    if realm then
+        if realm:find("%l") and realm:find("%u", 2) then
+            local first, rest = realm:match("^(" .. UTF8_CHAR .. ")(.*)$")
+            realm = (UPPER[first] or first:upper()) .. rest
+        else
+            realm = Capitalize(realm)
+        end
     end
     return self:AddKey(self:FullName(name, realm))
 end
@@ -721,6 +769,64 @@ R.NP_DEFAULTS = {
     new = true,                                       -- étiquette « Nouveau » (niveau max récent)
 }
 
+-- 1.9.1 : avant, un joueur pris dans le chat (« Prénom Nom ») avait une autre fiche que
+-- le même joueur pris sur son unité (« Prénom-Nom »). On réunit ces fiches au chargement.
+local function MergePlayer(dst, src)
+    for k, v in pairs(src) do
+        local d = dst[k]
+        if d == nil then
+            dst[k] = v
+        elseif k == "counts" then
+            for kind, n in pairs(v) do d[kind] = (d[kind] or 0) + n end
+        elseif k == "lk" then
+            for kind, t in pairs(v) do d[kind] = math.max(d[kind] or 0, t) end
+        elseif k == "first" or k == "added" then
+            dst[k] = math.min(d, v)
+        elseif k == "last" then
+            dst[k] = math.max(d, v)
+        elseif k == "rating" then
+            if d == 0 then dst[k] = v end
+        elseif k == "note" then
+            if v ~= d then dst[k] = d .. "\n" .. v end
+        elseif k == "flags" or k == "shared" then
+            for kk, vv in pairs(v) do if d[kk] == nil then d[kk] = vv end end
+        end                     -- le reste (classe, guilde, notes détaillées...) : la fiche « Prénom-Nom » l'emporte
+    end
+end
+
+local function SplitNameKey(key)    -- « Karra Khan- » -> « Karra-Khan », sinon nil
+    local first, last = key:match("^(%S+)%s+([^%-]+)%-")
+    if first then return first .. "-" .. last:gsub("%s", "") end
+end
+
+-- renomme les clés « Prénom Nom- » de t ; merge(t[nouvelle], ancienne) si la nouvelle existe déjà
+local function RenameKeys(t, merge)
+    local found = {}
+    for key in pairs(t) do                  -- on note d'abord : pas d'ajout pendant un pairs()
+        if type(key) == "string" then
+            local to = SplitNameKey(key)
+            if to then found[key] = to end
+        end
+    end
+    for key, to in pairs(found) do
+        local v = t[key]
+        t[key] = nil
+        if t[to] == nil then t[to] = v elseif merge then merge(t[to], v) end
+    end
+    return found
+end
+
+local function MergeSplitNames(db)
+    RenameKeys(db.players, MergePlayer)
+    for _, to in pairs(RenameKeys(db.trash)) do   -- en double avec une fiche : la copie de la corbeille est oubliée
+        if db.players[to] then db.trash[to] = nil end
+    end
+    for _, p in pairs(db.players) do        -- avis reçus d'amis : auteur au même format
+        if p.shared then RenameKeys(p.shared) end
+    end
+    if db.friends then RenameKeys(db.friends) end
+end
+
 function handlers.ADDON_LOADED(name)
     if name ~= ADDON then return end
     RateMeDB = RateMeDB or {}
@@ -762,6 +868,7 @@ function handlers.ADDON_LOADED(name)
     for k, v in pairs(R.NP_DEFAULTS) do
         if s.np[k] == nil then s.np[k] = v end
     end
+    MergeSplitNames(db)
     R.db = db
     R:RebuildFlags()
     if ns.UI and ns.UI.ApplyTheme then ns.UI:ApplyTheme(s.theme, s.font) end

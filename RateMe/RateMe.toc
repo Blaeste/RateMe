@@ -2,7 +2,7 @@
 ## Title: RateMe
 ## Notes: Lists players you met, grouped or whispered with, and lets you rate and report them.
 ## Notes-frFR: Liste les joueurs croisés, groupés, chuchotés... et permet de les noter et de les signaler.
-## Version: 1.9.0
+## Version: 1.9.1
 ## SavedVariables: RateMeDB
 ## IconTexture: Interface\AddOns\RateMe\Logo
 ## AddonCompartmentFunc: RateMe_OnCompartmentClick
