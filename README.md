@@ -80,6 +80,10 @@ Your logbook is saved locally in the `RateMeDB` SavedVariables file. Nothing is 
 |---|---|---|
 | ![Your stats](gallery/rm-2-stats.png) | ![Nameplates](gallery/rm-3-nameplates.png) | ![Options](gallery/rm-4-options.png) |
 
+## More addons from the same author
+
+- [Bag Rat](https://github.com/Blaeste/BagRat): bags, bank and inventory sorting, with quest items marked keep or toss.
+
 ## License
 
 [MIT](LICENSE)
