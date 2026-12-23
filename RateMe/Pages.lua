@@ -188,6 +188,8 @@ local TOGGLES = {
     { "alertWhisper", "Alerte : un signalé te chuchote",   "toast avec ses flags avant que tu répondes" },
     { "alertTrade",   "Bandeau sur la fenêtre d'échange",  "avertit si ton partenaire d'échange est signalé" },
     { "chat",         "Icônes dans le chat",               "crâne / étoile devant les messages" },
+    { "hideAvoid",    "Masquer les messages des évités",   "canaux, dire, crier, émotes, chuchotements reçus",
+        "Seulement les joueurs que tu as marqués « À éviter » toi-même.\n\nMasqué : canaux, dire, crier, émotes et chuchotements reçus.\n\nToujours visible : groupe, raid, instance, guilde, officiers, et les chuchotements d'un membre de ton groupe. Les bulles au-dessus des têtes restent aussi.\n\nSi l'alerte « un signalé te chuchote » est cochée, elle te dit qu'un message a été masqué (au plus une fois toutes les 10 min par joueur). Sinon, rien ne te prévient." },
     { "lootlog",      "Journal du butin",                  "Need / Greed / gains des membres du groupe" },
     { "tooltip",      "Note dans l'infobulle",             "au survol d'un joueur" },
     { "trackSeen",    "Enregistrer les joueurs juste vus", "survol et cible (sinon : groupe, chuchot, échange)" },
@@ -267,6 +269,15 @@ function UI:CreateOptionsPage()
             if (t[1] == "sync" or t[1] == "syncGuild") and ns.Sync then ns.Sync:OnSettingChanged() end
             UI:RefreshOptions()
         end)
+        if t[4] then                                  -- explication complète au survol
+            sw:HookScript("OnEnter", function(b)
+                GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
+                GameTooltip:AddLine(L[t[2]])
+                GameTooltip:AddLine(L[t[4]], 1, 1, 1, true)
+                GameTooltip:Show()
+            end)
+            sw:HookScript("OnLeave", function() GameTooltip:Hide() end)
+        end
         sw.setting = t[1]
         o.toggles[#o.toggles + 1] = sw
         y = y - (desc and 29 or 24)

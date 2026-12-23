@@ -76,9 +76,9 @@ local function OfferLeaver(key, at)
     m.offered = true
     local where = session.instance
     ns.Alerts:Toast(key, L["%s a quitté le groupe"]:format(R:ColorName(key)),
-        L["Clic : noter  ·  clic droit : ignorer"], "info", function()
+        L["Clic : noter  ·  clic droit : ignorer"], "info", function(now)     -- now : clé actuelle (nom corrigé entre-temps)
             m.rated = true   -- ne réapparaîtra pas dans le popup de fin de groupe
-            G:Show({ key }, where, "a quitté le groupe")   -- clé : traduite dans G:Show
+            G:Show({ now or key }, where, "a quitté le groupe")   -- clé : traduite dans G:Show
         end)
 end
 
@@ -219,6 +219,15 @@ function G:Show(list, where, reason)
     d.never:ClearAllPoints()
     d.never:SetPoint("BOTTOMLEFT", 16, 14)
     d:Show()
+end
+
+-- fiche renommée pendant que la fenêtre est ouverte : sinon une étoile recréerait l'ancien nom
+function G:OnRenamed(from, to)
+    if not self.frame then return end
+    for _, row in ipairs(self.frame.rows) do
+        if row.key == from then row.key = to end
+        if row.key == to then self:RefreshRow(row) end
+    end
 end
 
 -- test : /rate popup test

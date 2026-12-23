@@ -1,4 +1,5 @@
 -- RateMe : petite icône devant les messages des joueurs connus (💀 signalé, ⭐ + note sinon)
+--          + option : masquer les messages des joueurs que J'AI marqués « à éviter » (settings.hideAvoid)
 local ADDON, ns = ...
 local R = ns.R
 
@@ -21,7 +22,26 @@ local function Prefix(author)
     end
 end
 
-local function Filter(_, _, msg, author, ...)
+-- Jamais masqués : groupe, raid, avertissement de raid, instance, guilde, officiers
+local HIDEABLE = {
+    CHAT_MSG_CHANNEL = true, CHAT_MSG_SAY = true, CHAT_MSG_YELL = true,
+    CHAT_MSG_EMOTE = true, CHAT_MSG_TEXT_EMOTE = true, CHAT_MSG_WHISPER = true,
+}
+
+-- Ce message est-il masqué ? Auteur secret, vide ou inconnu : non.
+function R:HidesChat(event, author)
+    if not HIDEABLE[event] or not self.db or not self.db.settings.hideAvoid then return false end
+    if isSecret(author) or author == nil or author == "" then return false end
+    local key = self:FullName(author)
+    local p = key and self.db.players[key]
+    if not p or not p.avoid or self:IsMe(key) then return false end      -- p.avoid : mon avis, jamais celui d'un ami
+    -- dans mon groupe : ses chuchotements servent à jouer ensemble, ils restent visibles
+    if event == "CHAT_MSG_WHISPER" and self.roster[key] then return false end
+    return true
+end
+
+local function Filter(_, event, msg, author, ...)
+    if R:HidesChat(event, author) then return true end
     if not msg or isSecret(msg) then return false end
     local pre = Prefix(author)
     if pre then return false, pre .. " " .. msg, author, ... end
@@ -39,4 +59,6 @@ if AddFilter then
     }) do
         AddFilter(ev, Filter)
     end
+    -- émotes toutes faites (/salut) : masquées au besoin, mais toujours sans icône
+    AddFilter("CHAT_MSG_TEXT_EMOTE", function(_, event, _, author) return R:HidesChat(event, author) end)
 end

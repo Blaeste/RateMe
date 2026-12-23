@@ -95,7 +95,7 @@ local function NewToast()
     t:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     t:SetScript("OnClick", function(self, btn)
         if btn == "LeftButton" then
-            if self.onClick then self.onClick()
+            if self.onClick then self.onClick(self.key)
             elseif self.key then UI:Open(self.key) end
         end
         self.fadeOut:Stop()
@@ -128,6 +128,12 @@ function A:Toast(key, title, sub, kind, onClick)
     end)
 end
 
+function A:OnRenamed(from, to)      -- un clic doit ouvrir la fiche sous son nouveau nom
+    for _, t in ipairs(active) do
+        if t.key == from then t.key = to end
+    end
+end
+
 ---------------------------------------------------------------------------
 -- Déclencheurs
 ---------------------------------------------------------------------------
@@ -152,7 +158,9 @@ function A:CheckWhisper(sender)
     if time() - (alertedWhisper[key] or 0) < WHISPER_COOLDOWN then return end
     alertedWhisper[key] = time()
     CountAlert()
-    self:Toast(key, L["%s te chuchote"]:format(R:ColorName(key)), self:Reasons(p), "bad")
+    local why = self:Reasons(p)
+    if R:HidesChat("CHAT_MSG_WHISPER", sender) then why = L["Message masqué"] .. "  ·  " .. why end
+    self:Toast(key, L["%s te chuchote"]:format(R:ColorName(key)), why, "bad")
 end
 
 ---------------------------------------------------------------------------

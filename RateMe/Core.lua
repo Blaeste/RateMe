@@ -306,16 +306,18 @@ local NEARBY = { "target", "mouseover", "focus" }
 for i = 1, 4 do NEARBY[#NEARBY + 1] = "party" .. i end
 for i = 1, 40 do NEARBY[#NEARBY + 1] = "raid" .. i end
 
+local function NearbyUnit(key)      -- le joueur est peut-être à portée : cible, groupe, raid...
+    for _, u in ipairs(NEARBY) do
+        if UnitExists(u) and R:UnitKey(u) == key then return u end
+    end
+end
+
 -- Ajoute (ou retrouve) la fiche `key`. `unit` facultatif : sert à remplir classe / race / guilde.
 -- Renvoie key, existait  ou  nil, message d'erreur
 function R:AddKey(key, unit)
     if not key then return nil, L["Nom invalide."] end
     if self:IsMe(key) then return nil, L["C'est toi !"] end
-    if not unit then        -- le joueur est peut-être à portée : cible, groupe, raid...
-        for _, u in ipairs(NEARBY) do
-            if UnitExists(u) and self:UnitKey(u) == key then unit = u break end
-        end
-    end
+    unit = unit or NearbyUnit(key)
     if unit and UnitExists(unit) and self:UnitIsEnemyFaction(unit) then
         return nil, L["Ce joueur est de l'autre faction."]
     end
@@ -344,6 +346,21 @@ UPPER["\209\145"] = "\208\129"   -- ё -> Ё
 for lo, up in pairs(UPPER) do LOWER[up] = lo end
 local UTF8_CHAR = "[%z\1-\127\194-\244][\128-\191]*"
 
+-- Recherche : « Élise », « élise » et « elise » se valent
+local FOLD = {}
+for base, list in pairs({ a = "àáâãäå", c = "ç", e = "èéêë", i = "ìíîï", n = "ñ", o = "òóôõöø", u = "ùúûü", y = "ýÿŸ",
+    ae = "æ", oe = "œŒ" }) do
+    for c in list:gmatch(UTF8_CHAR) do FOLD[c] = base end
+end
+for up, lo in pairs(LOWER) do FOLD[up] = FOLD[lo] or lo end
+
+local function Fold(s)
+    s = s:lower()
+    if not s:find("[\195\197\208\209]") then return s end      -- rien d'accentué : le cas courant, sans coût
+    return (s:gsub("[\195\197\208\209][\128-\191]", FOLD))
+end
+R.Fold = Fold
+
 -- « jAINA » -> « Jaina », « élise » -> « Élise » (comme le jeu écrit les noms)
 local function Capitalize(word)
     local first, rest = word:match("^(" .. UTF8_CHAR .. ")(.*)$")
@@ -355,10 +372,15 @@ end
 local function Letters(s)   -- nombre de lettres (et non d'octets)
     return select(2, s:gsub("[^\128-\191]", ""))
 end
+R.Letters = Letters
+
+local function Bare(realm) return (realm:gsub("[%s%-']", "")) end
 
 -- Ce que l'on tape -> clé normalisée. Accepte « Thrall », « Thrall-Royaume »,
 -- et sur WoW Forever « Prénom Nom » ou « Prénom-Nom » (le nom de famille tient lieu de royaume).
-function R:AddByName(text)
+-- Ne crée ni ne modifie rien. Renvoie la clé  ou  nil, message d'erreur
+-- `keep` (facultatif) : royaume / nom de famille à garder tel quel si le texte dit le même (« Kel'Thuzad »)
+function R:ParseName(text, keep)
     text = tostring(text or "")
         :gsub("\194\160", " ")                          -- espace insécable
         :gsub("\226\128[\139-\143]", "")                -- caractères invisibles (largeur nulle...)
@@ -373,12 +395,14 @@ function R:AddByName(text)
     if len < 2 or len > 12 then return nil, L["« %s » : un nom de personnage fait entre 2 et 12 lettres."]:format(name) end
     name = Capitalize(name)
     if realm then
-        realm = realm:gsub("[%s%-']", "")
+        realm = Bare(realm)
         if realm == "" then realm = nil end
     end
     -- sur Forever, le « royaume » est un nom de famille : même mise en forme que le prénom,
     -- sauf s'il mêle déjà majuscules et minuscules (un vrai royaume : « ArgentDawn »)
-    if realm then
+    if realm and keep and (realm == Bare(keep) or (not self:NoRealms() and Fold(realm) == Fold(Bare(keep)))) then
+        realm = keep
+    elseif realm then
         if realm:find("%l") and realm:find("%u", 2) then
             local first, rest = realm:match("^(" .. UTF8_CHAR .. ")(.*)$")
             realm = (UPPER[first] or first:upper()) .. rest
@@ -386,7 +410,13 @@ function R:AddByName(text)
             realm = Capitalize(realm)
         end
     end
-    return self:AddKey(self:FullName(name, realm))
+    return self:FullName(name, realm)
+end
+
+function R:AddByName(text)
+    local key, err = self:ParseName(text)
+    if not key then return nil, err end
+    return self:AddKey(key)
 end
 
 function R:SetRating(key, n)
@@ -518,6 +548,122 @@ function R:Since60Text(p)
 end
 
 ---------------------------------------------------------------------------
+-- Réunir deux fiches du même joueur (chargement, « Corriger le nom », corbeille)
+---------------------------------------------------------------------------
+local MAX_LOOT = 25         -- comme LootLog.lua
+
+-- journaux (groupes, butin) : les deux, du plus récent au plus ancien, sans doublon
+local function MergeLog(a, b, max)
+    local function id(e) return (e.t or 0) .. "|" .. (e.kind or "") .. "|" .. (e.item or "") end
+    local all, known, rank = {}, {}, {}
+    for _, e in ipairs(a) do all[#all + 1] = e; known[id(e)] = true end
+    for _, e in ipairs(b) do if not known[id(e)] then all[#all + 1] = e end end
+    for i, e in ipairs(all) do rank[e] = i end
+    table.sort(all, function(x, y)
+        local tx, ty = x.t or 0, y.t or 0
+        if tx ~= ty then return tx > ty end
+        return rank[x] < rank[y]
+    end)
+    for i = #all, max + 1, -1 do all[i] = nil end
+    return all
+end
+
+-- Ajoute `src` à `dst`. Ne peuvent pas coexister : deux notes (celle de dst reste) et deux avis
+-- du même ami (le plus récent reste) -> R:MergeLosses les annonce avant.
+local function MergePlayer(dst, src)
+    local hadRating = (dst.rating or 0) > 0
+    if not hadRating and (src.rating or 0) > 0 then     -- la note et ses critères vont ensemble
+        dst.rating, dst.ratings = src.rating, src.ratings
+    end
+    if src.lvl60 and (not dst.lvl60 or (src.lvl60src == "ach" and dst.lvl60src ~= "ach")) then
+        dst.lvl60, dst.lvl60src = src.lvl60, src.lvl60src
+    end
+    for k, v in pairs(src) do
+        local d = dst[k]
+        if k == "rating" or k == "ratings" or k == "lvl60" or k == "lvl60src" then  -- déjà fait
+        elseif d == nil then
+            dst[k] = v
+        elseif k == "counts" then
+            for kind, n in pairs(v) do d[kind] = (d[kind] or 0) + n end
+        elseif k == "lk" then
+            for kind, t in pairs(v) do d[kind] = math.max(d[kind] or 0, t) end
+        elseif k == "first" or k == "added" then
+            dst[k] = math.min(d, v)
+        elseif k == "last" or k == "level" or k == "underMax" then
+            dst[k] = math.max(d, v)
+        elseif k == "note" then
+            if d == "" then dst[k] = v elseif v ~= "" and v ~= d then dst[k] = d .. "\n" .. v end
+        elseif k == "flags" then
+            for kk, vv in pairs(v) do if d[kk] == nil then d[kk] = vv end end
+        elseif k == "shared" then
+            for author, s in pairs(v) do
+                if d[author] == nil or (s.date or 0) > (d[author].date or 0) then d[author] = s end
+            end
+        elseif k == "groups" then
+            dst[k] = MergeLog(d, v, MAX_RUNS)
+        elseif k == "loot" then
+            dst[k] = MergeLog(d, v, MAX_LOOT)
+        end                     -- le reste (classe, guilde, zone...) : dst l'emporte
+    end
+end
+
+-- Ce que MergePlayer ne pourra pas garder : note de src (ou nil), amis ayant un avis sur les deux fiches (ou nil)
+function R:MergeLosses(dst, src)
+    local rating, authors
+    if (dst.rating or 0) > 0 and (src.rating or 0) > 0 then
+        local a, b = dst.ratings or {}, src.ratings or {}
+        local same = dst.rating == src.rating
+        for k, v in pairs(b) do if a[k] ~= v then same = false end end
+        if not same then rating = src.rating end
+    end
+    for author in pairs(src.shared or {}) do
+        if dst.shared and dst.shared[author] then
+            authors = authors or {}
+            authors[#authors + 1] = R.ShortName(author)
+        end
+    end
+    if authors then table.sort(authors) end
+    return rating, authors
+end
+
+---------------------------------------------------------------------------
+-- « Corriger le nom » d'une fiche
+---------------------------------------------------------------------------
+-- Regarde sans rien modifier. Renvoie "same", "free" ou "merge" (ce nom a déjà une fiche) + la nouvelle clé,
+-- ou nil + message d'erreur
+function R:CheckRename(key, text)
+    local players = self.db.players
+    if not players[key] then return nil, L["Cette fiche n'existe plus."] end
+    local last = key:match("^[^%-]+%-(.+)$")
+    local to, err = self:ParseName(text, last)
+    if not to then return nil, err end
+    if last and self:NoRealms() and to:find("%-$") then     -- Forever : sans lui, la fiche ne retrouverait plus le joueur
+        return nil, L["Il manque le nom de famille."]
+    end
+    if to == key then return "same", to end
+    if self:IsMe(to) then return nil, L["C'est toi !"] end
+    local unit, there = NearbyUnit(to), players[to]
+    if (unit and self:UnitIsEnemyFaction(unit)) or (there and self:IsEnemy(there)) then
+        return nil, L["Ce joueur est de l'autre faction."]     -- réunie à une fiche masquée, celle-ci disparaîtrait
+    end
+    return there and "merge" or "free", to
+end
+
+-- Déplace la fiche `key` vers `to`. Si `to` a déjà une fiche, il faut `merge` (irréversible). Renvoie true si fait.
+function R:Rename(key, to, merge)
+    local players = self.db.players
+    local src, dst = players[key], players[to]
+    if not src or not to or to == key or (dst and not merge) then return false end
+    players[key] = nil
+    if dst then MergePlayer(dst, src) else players[to] = src end
+    for _, m in ipairs({ ns.UI or {}, ns.Alerts or {}, ns.GroupRate or {} }) do
+        if m.OnRenamed then m:OnRenamed(key, to) end
+    end
+    OwnChanged(self)
+    return true
+end
+
+---------------------------------------------------------------------------
 -- Corbeille : les fiches supprimées y restent 7 jours
 ---------------------------------------------------------------------------
 local TRASH_DAYS, TRASH_MAX = 7, 300
@@ -526,6 +672,8 @@ function R:Trash(key, why)
     local p = self.db.players[key]
     if not p then return end
     self.db.trash = self.db.trash or {}
+    local old = self.db.trash[key]
+    if old and old.p then MergePlayer(p, old.p) end      -- même nom déjà jeté : ne pas l'écraser
     self.db.trash[key] = { p = p, t = time(), why = why }
     self.db.players[key] = nil
 end
@@ -539,7 +687,18 @@ function R:Restore(key)
     local e = self.db.trash and self.db.trash[key]
     if not e then return end
     e.p.last = time()          -- sinon la suppression auto la reprendrait aussitôt
-    self.db.players[key] = e.p
+    local now = self.db.players[key]
+    if now then                -- ce nom a une nouvelle fiche depuis : on réunit au lieu de l'écraser
+        local lost, authors = self:MergeLosses(now, e.p)
+        MergePlayer(now, e.p)
+        if lost then
+            Print(L["%s a déjà une fiche notée : sa note reste %s, celle de la corbeille (%s) est oubliée."]:format(
+                R.ShortName(key), now.rating, lost))
+        end
+        if authors then Print(L["Deux avis de %s : seul le plus récent reste."]:format(table.concat(authors, ", "))) end
+    else
+        self.db.players[key] = e.p
+    end
     self.db.trash[key] = nil
     OwnChanged(self)
 end
@@ -594,7 +753,7 @@ end
 
 function R:BuildList(filter, search, sortMode)
     local out = {}
-    search = (search or ""):lower()
+    search = Fold(search or "")
     for key, p in pairs(self.db.players) do
         local ok = not self:IsEnemy(p)     -- l'autre faction n'apparaît jamais
         if not ok then
@@ -604,12 +763,12 @@ function R:BuildList(filter, search, sortMode)
         elseif filter == "rated" then ok = self:HasNote(p)
         elseif filter == "flagged" then ok = self:IsFlagged(p) end
         if ok and search ~= "" then
-            local k = key:lower()
+            local k = Fold(key)
             ok = k:find(search, 1, true)
                 or (k:gsub("%-", " ")):find(search, 1, true)     -- « prénom nom » comme affiché
-                or (p.note and p.note:lower():find(search, 1, true))
-                or (p.guild and p.guild:lower():find(search, 1, true))
-                or (p.zone and p.zone:lower():find(search, 1, true))
+                or (p.note and Fold(p.note):find(search, 1, true))
+                or (p.guild and Fold(p.guild):find(search, 1, true))
+                or (p.zone and Fold(p.zone):find(search, 1, true))
         end
         if ok then out[#out + 1] = key end
     end
@@ -801,29 +960,6 @@ R.NP_DEFAULTS = {
 
 -- 1.9.1 : avant, un joueur pris dans le chat (« Prénom Nom ») avait une autre fiche que
 -- le même joueur pris sur son unité (« Prénom-Nom »). On réunit ces fiches au chargement.
-local function MergePlayer(dst, src)
-    for k, v in pairs(src) do
-        local d = dst[k]
-        if d == nil then
-            dst[k] = v
-        elseif k == "counts" then
-            for kind, n in pairs(v) do d[kind] = (d[kind] or 0) + n end
-        elseif k == "lk" then
-            for kind, t in pairs(v) do d[kind] = math.max(d[kind] or 0, t) end
-        elseif k == "first" or k == "added" then
-            dst[k] = math.min(d, v)
-        elseif k == "last" then
-            dst[k] = math.max(d, v)
-        elseif k == "rating" then
-            if d == 0 then dst[k] = v end
-        elseif k == "note" then
-            if v ~= d then dst[k] = d .. "\n" .. v end
-        elseif k == "flags" or k == "shared" then
-            for kk, vv in pairs(v) do if d[kk] == nil then d[kk] = vv end end
-        end                     -- le reste (classe, guilde, notes détaillées...) : la fiche « Prénom-Nom » l'emporte
-    end
-end
-
 local function SplitNameKey(key)    -- « Karra Khan- » -> « Karra-Khan », sinon nil
     local first, last = key:match("^(%S+)%s+([^%-]+)%-")
     if first then return first .. "-" .. last:gsub("%s", "") end
@@ -874,6 +1010,7 @@ function handlers.ADDON_LOADED(name)
     if s.plates == nil then s.plates = "all" end
     if s.popup == nil then s.popup = true end
     if s.chat == nil then s.chat = true end
+    if s.hideAvoid == nil then s.hideAvoid = false end               -- masquer les messages des « à éviter » (opt-in)
     if s.lootlog == nil then s.lootlog = true end
     if s.alertNear == nil then s.alertNear = true end
     if s.alertWhisper == nil then s.alertWhisper = true end

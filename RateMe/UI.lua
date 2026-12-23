@@ -486,6 +486,17 @@ function UI:CreateDetail(f)
     self.dInfo:SetWidth(IW)
     self.dInfo:SetSpacing(4)
 
+    -- à droite de « 1re rencontre » (2e ligne) : la seule place libre près du nom
+    local fix = Kit.Link(body, L["Corriger le nom"], 15)
+    fix.label:SetFontObject(F.s)
+    fix.Paint()
+    fix:FitWidth(10)
+    fix:SetPoint("TOPRIGHT", self.dInfo, "TOPRIGHT", 0, -14)
+    fix:SetScript("OnClick", function()
+        if state.selected then UI:OpenRename(state.selected) end
+    end)
+    self.renameBtn = fix
+
     -- Notes par critère
     local secNotes = Section(body, L["Notes"], IW)
     secNotes:SetPoint("TOPLEFT", self.dInfo, "BOTTOMLEFT", 0, -14)
@@ -824,6 +835,7 @@ function UI:RefreshDetail(force)
     end
 
     if force or not self.edit:HasFocus() then
+        self.edit:SetMaxLetters(math.max(500, R.Letters(p.note or "")))   -- deux fiches réunies : ne pas couper le commentaire
         self.edit:SetText(p.note or "")
     end
     self.notePh:SetShown((p.note or "") == "" and not self.edit:HasFocus())
@@ -934,18 +946,115 @@ function UI:CreateAdd()
     box:SetScript("OnEnterPressed", Submit)
 end
 
+-- La clé telle qu'on la taperait : « Prénom Nom », et sans mon propre royaume
+local function EditName(key)
+    if R:NoRealms() then return R.ShortName(key) end
+    return key:match("^(.-)%-" .. R:MyRealm():gsub("%p", "%%%0") .. "$") or key
+end
+
 -- Ouvre la fenêtre d'ajout (pré-remplie avec ta cible si c'est un joueur)
 function UI:OpenAdd()
     self:CreateAdd()
     local d = self.addDlg
     local key = R:UnitKey("target")
-    if key and R:NoRealms() then key = R.ShortName(key)
-    elseif key then key = key:match("^(.-)%-" .. R:MyRealm():gsub("%p", "%%%0") .. "$") or key end
-    d.box:SetText(key or "")
+    d.box:SetText(key and EditName(key) or "")
     d.msg:SetText("")
     d:Show()
     d.box:SetFocus()
     d.box:HighlightText()
+end
+
+---------------------------------------------------------------------------
+-- Fenêtre « Corriger le nom » (à nous : les StaticPopup sont partagées avec le jeu)
+---------------------------------------------------------------------------
+function UI:CreateRename()
+    if self.renameDlg then return end
+    local d = self:MakeDialog("RateMeRenameFrame", 380, 124, L["Corriger le nom"])
+    self.renameDlg = d
+
+    d.who = Text(d, F.n)
+    d.who:SetPoint("TOPLEFT", 16, -34)
+    d.who:SetWidth(348)
+    d.who:SetWordWrap(false)
+
+    local box = Kit.Edit(d, 348, 22)
+    box:SetPoint("TOPLEFT", 16, -54)
+    box:SetMaxLetters(80)
+    d.box = box
+
+    d.msg = Text(d, F.s)
+    d.msg:SetPoint("TOPLEFT", box, "BOTTOMLEFT", 0, -8)
+    d.msg:SetWidth(348)
+    d.msg:SetSpacing(3)
+
+    local ok = Button(d, 100, 22, L["Valider"], "accent")
+    ok:SetPoint("BOTTOMRIGHT", -16, 14)
+    local cancel = Button(d, 100, 22, L["Annuler"])
+    cancel:SetPoint("RIGHT", ok, "LEFT", -8, 0)
+    cancel:SetScript("OnClick", function() d:Hide() end)
+    d.ok, d.cancel = ok, cancel
+
+    -- text = message ; to = clé à réunir si l'on confirme (sinon nil). Vaut pour le nom tapé à cet instant.
+    function d:Say(text, to)
+        self.msg:SetText(text)
+        self.mergeTo, self.saidFor = to, box:GetText()
+        ok:SetText(to and L["Réunir"] or L["Valider"])
+        self:SetHeight(124 + (text ~= "" and math.ceil(self.msg:GetStringHeight() or 0) + 6 or 0))
+    end
+
+    local function Submit(fromKey)
+        local text = box:GetText()
+        if text == d.initial then d:Hide() return end                -- rien changé
+        local what, to = R:CheckRename(d.key, text)
+        if not what then return d:Say(hex(C.red) .. to .. "|r") end
+        if what == "merge" then
+            -- la fusion ne s'annule pas : il faut un clic sur « Réunir », Entrée ne suffit pas
+            if fromKey or d.mergeTo ~= to then
+                local src, dst = R.db.players[d.key], R.db.players[to]
+                local s = L["%s a déjà une fiche. Réunir les deux ?\nCommentaires, étiquettes, groupes et butin (les plus récents) s'ajoutent. Ça ne s'annule pas."]:format(R:ColorName(to))
+                local rating, authors = R:MergeLosses(dst, src)
+                if rating then
+                    s = s .. "\n" .. hex(C.red) .. L["Deux notes : %s reste (fiche existante), %s est perdue."]:format(dst.rating, rating) .. "|r"
+                end
+                if authors then
+                    s = s .. "\n" .. hex(C.red) .. L["Deux avis de %s : seul le plus récent reste."]:format(table.concat(authors, ", ")) .. "|r"
+                end
+                return d:Say(s, to)
+            end
+        end
+        d:Hide()
+        if what ~= "same" then R:Rename(d.key, to, what == "merge") end
+    end
+    ok:SetScript("OnClick", function() Submit(false) end)
+    box:SetScript("OnEnterPressed", function() Submit(true) end)
+    box:SetScript("OnEscapePressed", function() d:Hide() end)
+    box:SetScript("OnTextChanged", function(s)
+        if d.saidFor and s:GetText() ~= d.saidFor then d:Say("") end     -- autre nom : la question ne vaut plus
+    end)
+    d:SetScript("OnHide", function() box:ClearFocus() end)
+end
+
+function UI:OpenRename(key)
+    if not R.db.players[key] then return end
+    self:CreateRename()
+    local d = self.renameDlg
+    d:SetScale(R.db.settings.scale or 1)
+    d.key, d.initial = key, EditName(key)
+    d.who:SetText(hex(C.muted) .. L["Fiche :"] .. "|r " .. R:ColorName(key, "ffffff"))
+    d.box:SetText(d.initial)
+    d:Say("")
+    d:Show()
+    d.box:SetFocus()
+    d.box:HighlightText()
+end
+
+-- Appelé par R:Rename : tout ce qui montrait l'ancien nom suit
+function UI:OnRenamed(from, to)
+    local loot = self.lootDlg
+    if loot and loot:IsShown() and (loot.key == from or loot.key == to) then self:OpenLoot(to) end
+    if state.selected ~= from and state.selected ~= to then return self:Refresh() end
+    state.selected = to
+    if self.frame then self:Select(to) end
 end
 
 function UI:CreateShare()
@@ -1123,6 +1232,7 @@ function UI:OpenLoot(key)
     local d = self.lootDlg
     local p = R.db.players[key]
     local loot = p and p.loot or {}
+    d.key = key
     d.title:SetText(L["Butin de %s"]:format(R:ColorName(key)))
     for i, row in ipairs(d.rows) do
         local e = loot[i]

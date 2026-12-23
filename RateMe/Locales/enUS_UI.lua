@@ -85,6 +85,18 @@ E["Ajouter"] = "Add"
 E["Astuce : clic droit ou %sCtrl + clic|r sur un pseudo dans le chat."] = "Tip: right-click or %sCtrl + click|r a name in chat."
 
 ---------------------------------------------------------------------------
+-- UI.lua : fenêtre « Corriger le nom »
+---------------------------------------------------------------------------
+E["Corriger le nom"] = "Fix name"
+E["Fiche :"] = "Profile:"
+E["Valider"] = "OK"
+E["Annuler"] = "Cancel"
+E["Réunir"] = "Merge"
+E["%s a déjà une fiche. Réunir les deux ?\nCommentaires, étiquettes, groupes et butin (les plus récents) s'ajoutent. Ça ne s'annule pas."] = "%s already has a profile. Merge both?\nComments, tags, groups and loot (most recent) are combined. This can't be undone."
+E["Deux notes : %s reste (fiche existante), %s est perdue."] = "Two ratings: %s stays (existing profile), %s is lost."
+E["Deux avis de %s : seul le plus récent reste."] = "Two reviews by %s: only the latest one stays."
+
+---------------------------------------------------------------------------
 -- UI.lua : fenêtre « Partager »
 ---------------------------------------------------------------------------
 E["Partager avec tes amis"] = "Share with your friends"
@@ -114,6 +126,7 @@ E["À éviter"] = "Avoid"
 E["(signalé par %s)"] = "(flagged by %s)"
 E["%s est dans le coin"] = "%s is nearby"
 E["%s te chuchote"] = "%s is whispering you"
+E["Message masqué"] = "Message hidden"
 E["ATTENTION"] = "WARNING"
 
 ---------------------------------------------------------------------------
