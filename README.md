@@ -8,7 +8,7 @@
 
 <p align="center"><a href="https://www.curseforge.com/wow/addons/rateme-blacklist-player-notes">Download on CurseForge</a></p>
 
-<p align="center">WoW Forever (modern client, Interface 16001, level 60) · English &amp; French · v1.9.2</p>
+<p align="center">WoW Forever (modern client, Interface 16001, level 60) · English &amp; French · v1.10.0</p>
 
 ---
 
@@ -26,7 +26,8 @@
 
 - **Logbook of the players you meet**: group members, whispers, trades, and (optionally) players you hover or target. Level, class, zone, first and last time seen, how often you met.
 - **Ratings**: an overall star rating plus five criteria (Skill, Friendly, Reliable, Teamplay, Fun), a free comment, and tags such as *Ninja looter*, *Toxic*, *Scammer*, *Good tank*… Up to 4 custom tags of your own.
-- **Avoid list**: an alert if an avoided player joins your group.
+- **Avoid list**: an alert if an avoided player joins your group, and an option (off by default) to hide their messages in chat.
+- **Search** by name, guild or note, with or without accents, and **Fix name** to correct a card: rating, comment and history follow.
 - **Warnings**: toast and sound when a flagged player is nearby or whispers you, a banner on the trade window, skull / star icons in chat, rating in the tooltip and on nameplates.
 - **"Rate your group" popup** after a dungeon or when you leave a group (thresholds configurable).
 - **Group Finder**: ratings shown next to applicants and group leaders.
